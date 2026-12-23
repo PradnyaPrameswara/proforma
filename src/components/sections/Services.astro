@@ -65,7 +65,7 @@ const services = await getServices();
     gsap.set(photos, { zIndex: 0, clipPath: 'none' });
     photos.forEach((photo) => photo.classList.toggle('invisible', photo !== next && photo !== previous));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      previous.classList.add('invisible');
+      previous?.classList.add('invisible');
       return;
     }
     gsap.fromTo(
@@ -75,7 +75,7 @@ const services = await getServices();
         clipPath: 'inset(0% 0% 0% 0%)',
         duration: 0.6,
         ease: 'expo.out',
-        onComplete: () => previous.classList.add('invisible'),
+        onComplete: () => previous?.classList.add('invisible'),
       },
     );
   }

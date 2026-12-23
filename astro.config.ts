@@ -3,14 +3,14 @@ import { satteri } from '@astrojs/markdown-satteri';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
-import { base, pagePath, site } from './site-url.mjs';
+import { base, pagePath, site } from './site-url.ts';
 
 if (!site && process.argv.includes('build')) {
   console.warn('SITE_URL is not set: building a preview for the root of a domain, without canonical links or sitemap.');
 }
 
 export default defineConfig({
-  site,
+  ...(site && { site }),
   base: base || '/',
   // Hosts serve each page from a folder. Linking with the slash avoids a redirect.
   trailingSlash: 'always',

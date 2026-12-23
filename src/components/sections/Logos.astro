@@ -20,7 +20,7 @@ const names = {
     {
       Object.entries(names).map(([file, name]) => (
         <li>
-          <Image src={files[`/src/assets/logos/${file}.webp`].default} alt={name} layout="none" class="h-7 w-auto" />
+          <Image src={files[`/src/assets/logos/${file}.webp`]!.default} alt={name} layout="none" class="h-7 w-auto" />
         </li>
       ))
     }

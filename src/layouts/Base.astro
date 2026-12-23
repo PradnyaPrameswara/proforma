@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import archivo from '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2?url';
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import Footer from '../components/Footer.astro';
@@ -48,6 +49,7 @@ const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href 
     <meta property="og:image:alt" content={shared && imageAlt ? imageAlt : site.name} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href={file('/favicon.svg')} type="image/svg+xml" />
     <link rel="icon" href={file('/favicon.png')} type="image/png" sizes="48x48" />
     <link rel="apple-touch-icon" href={file('/apple-touch-icon.png')} />
