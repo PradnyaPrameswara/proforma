@@ -1,44 +1,45 @@
-import { existsSync } from 'node:fs';
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { base, pagePath, site } from './site-url.mjs';
 
-// Astro does not load .env files for its own config. Real environment
-// variables, such as those set by a host, win over the file.
-if (existsSync('.env')) process.loadEnvFile('.env');
-
-/**
- * SITE_URL is the only source for the public address. Canonical links, social
- * image URLs, the sitemap and robots.txt all read it through Astro's `site`.
- */
-function readSiteUrl() {
-  const value = process.env.SITE_URL?.trim();
-  if (!value) {
-    if (process.argv.includes('build')) {
-      console.warn('SITE_URL is not set: building a preview without canonical links or sitemap, closed to search engines.');
-    }
-    return undefined;
-  }
-  const url = URL.canParse(value) ? new URL(value) : undefined;
-  if (url?.protocol !== 'https:' || url.href !== `${url.origin}/`) {
-    throw new Error(`SITE_URL must be an https address without a path, such as https://example.com. Received "${value}".`);
-  }
-  return url.origin;
+if (!site && process.argv.includes('build')) {
+  console.warn('SITE_URL is not set: building a preview for the root of a domain, without canonical links or sitemap.');
 }
-
-const site = readSiteUrl();
 
 export default defineConfig({
   site,
+  base: base || '/',
+  // Hosts serve each page from a folder. Linking with the slash avoids a redirect.
+  trailingSlash: 'always',
+  env: {
+    schema: {
+      ALLOW_INDEXING: envField.boolean({ context: 'server', access: 'public', default: false }),
+    },
+  },
   integrations: [
     react(),
-    // The style guide is marked noindex, so it stays out of the sitemap too.
+    // The style guide is internal, so it stays out of the sitemap.
     ...(site ? [sitemap({ filter: (page) => !page.endsWith('/style-guide/') })] : []),
   ],
   image: {
     layout: 'constrained',
     breakpoints: [480, 800, 1200, 1600, 1920],
+  },
+  markdown: {
+    processor: satteri({
+      mdastPlugins: [
+        {
+          // Markdown links are written as /faq, like the ones in components.
+          name: 'site-links',
+          link(node, context) {
+            if (node.url.startsWith('/')) context.setField(node, 'url', pagePath(node.url));
+          },
+        },
+      ],
+    }),
   },
   vite: { plugins: [tailwindcss()] },
 });

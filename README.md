@@ -36,18 +36,28 @@ npm run qa:browser
 
 ## Deploy
 
-`npm run build` writes a static site to `dist/`, which any static host can serve. Going live needs one setting, `SITE_URL`: the public address, `https`, without a path.
+Every push to `main` runs the checks in `.github/workflows/frontend-checks.yml` and then publishes the tested build to GitHub Pages. Pull requests run the same checks without publishing. **Settings > Pages > Source** must be set to **GitHub Actions**.
 
-- **On a host:** add `SITE_URL` to the production environment variables and rebuild. The build command is `npm run build`, the output folder is `dist`, and Node must be 22.12 or newer.
-- **On your machine:** `cp .env.example .env`, fill in `SITE_URL`, then `npm run build`.
+Two settings control the result. Set them under **Settings > Secrets and variables > Actions > Variables**, or in `.env` for a local build (copy `.env.example`).
 
-| | `SITE_URL` set | `SITE_URL` empty |
+| Variable | Effect | Without it |
 | --- | --- | --- |
-| Canonical links and `og:url` | Yes | Left out |
-| Social image URLs | Absolute | Relative to the site |
-| `sitemap-index.xml` | Yes | Left out |
-| `robots.txt` | Allows search engines, links the sitemap | Blocks search engines |
+| `SITE_URL` | Public address, `https`, with the folder if there is one. Sets canonical links, social image URLs, the sitemap and the folder that every link starts with | On GitHub: the Pages address of this repository. Locally: a preview at the root, without canonical links or sitemap |
+| `ALLOW_INDEXING` | `true` lets search engines list the site and adds the sitemap to `robots.txt` | `false`: every page carries `noindex` |
 
-Set it for production only, so preview deployments stay out of search results. A value that is not an `https` address, or that has a path, stops the build. After deploying, open `/robots.txt` and check that it names your domain.
+Keep `ALLOW_INDEXING` off until the content in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) is real.
 
-[LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) lists the content that still has to be supplied.
+### Use your own domain
+
+1. Add the domain under **Settings > Pages > Custom domain** and follow the DNS steps shown there.
+2. Set the `SITE_URL` variable to `https://your-domain`.
+3. Run the **Check and deploy** workflow on `main` again.
+
+### Test the GitHub Pages build locally
+
+```sh
+export SITE_URL=https://pradnyaprameswara.github.io/property-landingpage-prototype
+npm run build
+npm run guard -- --dist
+npm run qa:browser
+```

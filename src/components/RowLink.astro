@@ -1,5 +1,6 @@
 ---
 import { ArrowRight } from 'lucide-react';
+import { to } from '@/lib/url';
 
 /** Full-width list row. Use inside an <li>. The arrow gives way to `note` when set. */
 type Props = { href: string; title: string; body?: string; note?: string };
@@ -8,7 +9,7 @@ const { href, title, body, note } = Astro.props;
 ---
 
 <a
-  href={href}
+  href={to(href)}
   class="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t border-ink/25 py-6 transition-[padding,background-color,color] duration-200 hover:bg-ink hover:px-5 hover:text-white in-[li:last-child]:border-b"
 >
   <span class="display text-heading">{title}</span>

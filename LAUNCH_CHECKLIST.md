@@ -6,7 +6,7 @@ What the site still needs from its owner. Empty values are hidden on the site, s
 
 | # | Item | Where | Now | Needed |
 | --- | --- | --- | --- | --- |
-| 1 | Site address | `SITE_URL` in the host's environment or `.env` | Empty. Builds are previews: no canonical links, no sitemap, `robots.txt` blocks search engines | Final domain, `https://`, no path. Example: `https://example.com` |
+| 1 | Site address | Repository variable `SITE_URL` | Unset, so the site uses its GitHub Pages address | Your domain, `https://`, if you want one. Steps are in `README.md` |
 | 2 | Email | `src/data/site.ts`, `contact.email` | Empty, hidden. The template used an address on a domain you do not own | Public email address |
 | 3 | Phone | `src/data/site.ts`, `contact.phone` | Empty, hidden | International format: `+62 812 3456 7890`. Leave empty to publish none |
 | 4 | Address | `src/data/site.ts`, `contact.address` | Empty, hidden | One entry per printed line. Leave empty to publish none |
@@ -31,4 +31,4 @@ What the site still needs from its owner. Empty values are hidden on the site, s
 | 18 | Service promises | `src/data/site.ts` (`principles`, `advantages`, `about`) | **Visible.** Claims online shopping, delivery and payment options, and furniture for sale | Confirm what the studio really offers, or supply new copy |
 | 19 | Blog | `src/content/blog/*.md`, photos in `src/assets/photos/author-*.webp` | **Visible.** 6 template articles from 2024 by 4 invented authors | Real authors and dates, new articles, or a decision to remove the blog |
 | 20 | Social profiles | Not on the site | Removed: they pointed to the template's author | Studio profile URLs, if any |
-| 21 | Hosting | Not configured | No host or deploy workflow | Which host to use |
+| 21 | Search engines | Repository variable `ALLOW_INDEXING` | Unset: every page is `noindex` | Set to `true` once items 2 to 19 are settled |

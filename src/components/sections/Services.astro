@@ -3,6 +3,7 @@ import { services as copy } from '@/data/site';
 import { formatPrice, getServices } from '@/lib/content';
 import Action from '../Action.astro';
 import Photo from '../Photo.astro';
+import { to } from '@/lib/url';
 
 const services = await getServices();
 ---
@@ -17,7 +18,7 @@ const services = await getServices();
         services.map(({ id, data }) => (
           <li class="border-t border-ink/25 last:border-b">
             <a
-              href={`/services/${id}`}
+              href={to(`/services/${id}`)}
               data-service={id}
               class="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 transition-[padding,background-color] duration-200 hover:bg-white hover:px-5"
             >

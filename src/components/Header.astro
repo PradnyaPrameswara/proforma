@@ -3,19 +3,19 @@ import { Menu, X } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { navLinks } from '@/data/site';
 import Wordmark from './Wordmark.astro';
+import { to } from '@/lib/url';
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const current = (href: string) => (path === href || path.startsWith(`${href}/`) ? 'page' : undefined);
+const current = (href: string) => (Astro.url.pathname.startsWith(to(href)) ? 'page' : undefined);
 ---
 
 <header class="sticky top-0 z-40 flex h-header items-stretch justify-between bg-white pl-gutter">
-  <a href="/" aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
+  <a href={to('/')} aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
   <div class="flex items-stretch">
     <nav aria-label="Main" class="hidden lg:flex">
       {
         navLinks.map((link) => (
           <a
-            href={link.href}
+            href={to(link.href)}
             aria-current={current(link.href)}
             class="flex items-center px-5 font-medium decoration-vermilion decoration-3 underline-offset-8 hover:underline aria-[current=page]:underline"
           >
@@ -24,7 +24,7 @@ const current = (href: string) => (path === href || path.startsWith(`${href}/`) 
         ))
       }
     </nav>
-    <a href="/contact" aria-current={current('/contact')} class:list={[buttonVariants(), 'h-full max-lg:hidden lg:ml-5']}>
+    <a href={to('/contact')} aria-current={current('/contact')} class:list={[buttonVariants(), 'h-full max-lg:hidden lg:ml-5']}>
       Contact
     </a>
     <button
@@ -45,7 +45,7 @@ const current = (href: string) => (path === href || path.startsWith(`${href}/`) 
   class="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-white transition-[opacity,transform,display,overlay] transition-discrete duration-300 ease-out not-open:translate-x-8 not-open:opacity-0 motion-reduce:transition-none starting:open:translate-x-8 starting:open:opacity-0"
 >
   <div class="flex h-header items-stretch justify-between pl-gutter">
-    <a href="/" aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
+    <a href={to('/')} aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
     <button
       type="button"
       data-menu-close
@@ -59,7 +59,7 @@ const current = (href: string) => (path === href || path.startsWith(`${href}/`) 
     {
       [...navLinks, { label: 'Contact', href: '/contact' }].map((link) => (
         <a
-          href={link.href}
+          href={to(link.href)}
           aria-current={current(link.href)}
           class="display border-b border-white/20 py-5 text-title aria-[current=page]:text-sky"
         >

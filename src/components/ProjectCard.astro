@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Photo from './Photo.astro';
+import { to } from '@/lib/url';
 
 type Props = { project: CollectionEntry<'projects'>; sizes: string; class?: string };
 
@@ -8,7 +9,7 @@ const { project, sizes, class: className } = Astro.props;
 const { title, category, location, cover, coverAlt } = project.data;
 ---
 
-<a href={`/projects/${project.id}`} class:list={['group flex flex-col bg-white', className]}>
+<a href={to(`/projects/${project.id}`)} class:list={['group flex flex-col bg-white', className]}>
   <span class="block aspect-4/3 overflow-hidden">
     <Photo
       src={cover}

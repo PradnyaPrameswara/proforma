@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { formatDate } from '@/lib/content';
 import Photo from './Photo.astro';
+import { to } from '@/lib/url';
 
 type Props = {
   post: CollectionEntry<'blog'>;
@@ -15,7 +16,7 @@ const { post, sizes, row = false, summary = false } = Astro.props;
 const { title, description, date, readMinutes, cover, coverAlt } = post.data;
 ---
 
-<a href={`/blog/${post.id}`} class:list={['group grid h-full', row ? 'sm:grid-cols-2' : 'grid-rows-[auto_1fr]']}>
+<a href={to(`/blog/${post.id}`)} class:list={['group grid h-full', row ? 'sm:grid-cols-2' : 'grid-rows-[auto_1fr]']}>
   <span class:list={['block aspect-4/3 overflow-hidden', row && 'sm:aspect-auto sm:min-h-64']}>
     <Photo
       src={cover}

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
+import { base } from '../site-url.mjs';
 
 const sourceExtensions = new Set(['.astro', '.css', '.html', '.js', '.jsx', '.json', '.md', '.ts', '.tsx']);
 const buildExtensions = new Set(['.css', '.html', '.js']);
@@ -65,15 +66,21 @@ function checkLinks(dir) {
   for (const [page, content] of html) {
     for (const [, href] of content.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)) {
       if (/^(?:mailto|tel):./.test(href) || allowedExternal.has(href)) continue;
-      const [path, anchor] = href.split('#');
-      if (!href.startsWith('/') && !href.startsWith('#')) {
-        report(page, href, 'leaves the site');
+      if (!href.startsWith('#') && !href.startsWith(`${base}/`)) {
+        report(page, href, base ? `is outside ${base}/` : 'leaves the site');
         continue;
       }
-      const target = path ? join(dir, decodeURIComponent(path), 'index.html') : page;
+      const [path, anchor] = href.split('#');
+      const target = path ? join(dir, decodeURIComponent(path.slice(base.length)), 'index.html') : page;
       if (!html.has(target)) report(page, href, 'has no page');
+      else if (path && !path.endsWith('/')) report(page, href, 'needs a trailing slash');
       else if (anchor && !html.get(target).includes(`id="${anchor}"`)) report(page, href, 'has no such anchor');
       if (target !== page) linked.add(target);
+    }
+    for (const [, url] of content.matchAll(/(?:\ssrc|<link\b[^>]*?\shref|component-url|renderer-url)="(\/[^"]*)"/g)) {
+      if (!url.startsWith(`${base}/`) || !existsSync(join(dir, decodeURIComponent(url.slice(base.length))))) {
+        report(page, url, 'is not a built file');
+      }
     }
   }
   const unlisted = ['index.html', '404.html', join('style-guide', 'index.html')].map((path) => join(dir, path));

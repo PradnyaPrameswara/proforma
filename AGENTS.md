@@ -23,7 +23,8 @@ ProForma is an Astro-first static site for a fictional architecture studio.
 - Links stay on this site. The only external links are the developer credit in the footer; `npm run guard -- --dist` enforces this and fails on dead links and unlinked pages.
 - Every section has an index page: `/services`, `/projects`, `/team`, `/reviews`, `/blog`, `/faq`. Detail pages live under it and carry a `Breadcrumb`.
 - Do not invent business facts. Leave unknown values empty: the site hides them. Track them in `LAUNCH_CHECKLIST.md`.
-- `SITE_URL` is the only source for the public address. Never hardcode the domain.
+- `site-url.mjs` is the only code that reads `SITE_URL`. Never hardcode the domain or folder.
+- The site is served from a folder on GitHub Pages. Pass plain `<a>` paths through `to()` and `public/` files through `file()` from `src/lib/url.ts`. `Action`, `RowLink`, `Breadcrumb` and Markdown links already do this, so give them paths such as `/faq`.
 - The newsletter has no backend. Do not present its message as a real subscription.
 
 ## Verification and delivery

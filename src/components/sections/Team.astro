@@ -2,6 +2,7 @@
 import { getTeam } from '@/lib/content';
 import Action from '../Action.astro';
 import Photo from '../Photo.astro';
+import { to } from '@/lib/url';
 
 const team = await getTeam();
 ---
@@ -19,7 +20,7 @@ const team = await getTeam();
     {
       team.map(({ id, data }) => (
         <li class="flex w-[72vw] shrink-0 snap-start sm:w-[36vw] xl:w-auto">
-          <a href={`/team/${id}`} class="group flex w-full flex-col">
+          <a href={to(`/team/${id}`)} class="group flex w-full flex-col">
             <span data-unveil class="block aspect-4/5 overflow-hidden">
               <Photo
                 src={data.photo}

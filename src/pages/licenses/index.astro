@@ -2,6 +2,7 @@
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import PageHead from '../../components/PageHead.astro';
 import Base from '../../layouts/Base.astro';
+import { to } from '../../lib/url';
 ---
 
 <Base title="Licenses" description="Licenses for the photography, typeface and source template used on the ProForma site.">
@@ -17,7 +18,7 @@ import Base from '../../layouts/Base.astro';
       <h2>Typeface</h2>
       <p>
         Archivo by Omnibus-Type, served from this site under the SIL Open Font License 1.1.
-        <a href="/licenses/archivo">Read the full license</a>.
+        <a href={to('/licenses/archivo')}>Read the full license</a>.
       </p>
       <h2>Content</h2>
       <p>

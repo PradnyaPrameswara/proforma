@@ -2,6 +2,7 @@
 import { getProjects } from '@/lib/content';
 import Action from '../Action.astro';
 import Photo from '../Photo.astro';
+import { to } from '@/lib/url';
 
 const projects = (await getProjects()).filter(({ data }) => data.featured);
 
@@ -21,7 +22,7 @@ const planes = ['bg-ground', 'bg-sky', 'bg-ink text-white', 'bg-sky', 'bg-ground
         const wide = index === 0 || index === 3;
         return (
           <li class:list={['flex', spans[index]]}>
-            <a href={`/projects/${id}`} class:list={['group flex w-full flex-col', planes[index]]}>
+            <a href={to(`/projects/${id}`)} class:list={['group flex w-full flex-col', planes[index]]}>
               <span data-unveil class="block aspect-square overflow-hidden lg:aspect-auto lg:h-[clamp(22rem,40vw,40rem)]">
                 <Photo
                   src={wide ? data.cover : (data.card ?? data.cover)}

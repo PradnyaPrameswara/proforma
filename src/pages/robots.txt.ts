@@ -1,9 +1,12 @@
 import type { APIRoute } from 'astro';
+import { ALLOW_INDEXING } from 'astro:env/server';
+import { file } from '../lib/url';
 
-/** Without SITE_URL the build is a preview, so search engines are kept out. */
+/**
+ * Crawling stays allowed even while indexing is off: a crawler has to open a
+ * page to see its noindex tag. The sitemap is only announced once it is on.
+ */
 export const GET: APIRoute = ({ site }) =>
   new Response(
-    site
-      ? `User-agent: *\nAllow: /\n\nSitemap: ${new URL('sitemap-index.xml', site).href}\n`
-      : 'User-agent: *\nDisallow: /\n',
+    `User-agent: *\nAllow: /\n${ALLOW_INDEXING && site ? `\nSitemap: ${new URL(file('/sitemap-index.xml'), site).href}\n` : ''}`,
   );

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright-core';
+import { base as folder, pagePath } from '../site-url.mjs';
 
 /** A port the system reports as free, so other local servers are left alone. */
 const port = await new Promise((resolve, reject) => {
@@ -13,7 +14,8 @@ const port = await new Promise((resolve, reject) => {
     probe.close(() => resolve(free));
   });
 });
-const base = `http://127.0.0.1:${port}`;
+const origin = `http://127.0.0.1:${port}`;
+const home = `${origin}${folder}/`;
 
 // Run the CLI through node: spawning npm.cmd fails on current Node for Windows.
 const server = spawn(
@@ -29,7 +31,7 @@ async function ready() {
   for (let i = 0; i < 120; i++) {
     if (server.exitCode !== null) throw new Error('Preview exited early: ' + serverOutput);
     try {
-      const response = await fetch(base, { signal: AbortSignal.timeout(1200) });
+      const response = await fetch(home, { signal: AbortSignal.timeout(1200) });
       if (response.ok) return;
     } catch {
       // Preview is still starting.
@@ -46,11 +48,11 @@ async function open(route, { width, height = 900, reducedMotion = 'reduce' }) {
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion });
   page.on('pageerror', (error) => failures.push(`${route} at ${width}px: ${error.message}`));
   page.on('response', (response) => {
-    if (response.url().startsWith(base) && response.status() >= 400) {
+    if (response.url().startsWith(origin) && response.status() >= 400) {
       failures.push(`${route} at ${width}px: HTTP ${response.status()} ${response.url()}`);
     }
   });
-  const response = await page.goto(base + route, { waitUntil: 'load' });
+  const response = await page.goto(origin + pagePath(route), { waitUntil: 'load' });
   assert.equal(response?.status(), 200, `${route} must respond successfully`);
   return page;
 }
@@ -84,10 +86,10 @@ async function checkHome(width) {
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
     assert.equal(await page.locator('[data-menu-open]').evaluate((el) => el === document.activeElement), true);
-    await page.locator('main a[href^="/faq/"]').first().click();
+    await page.locator('main a[href*="/faq/can-"]').first().click();
     await page.waitForURL(/\/faq\/.+/);
-    assert.equal(await page.locator('[aria-label="Breadcrumb"] a[href="/faq"]').count(), 1, 'question page needs a way back');
-    await page.goto(base);
+    assert.equal(await page.locator(`[aria-label="Breadcrumb"] a[href="${pagePath('/faq')}"]`).count(), 1, 'question page needs a way back');
+    await page.goto(home);
   }
 
   if (width === 1440) {
@@ -172,6 +174,10 @@ try {
   // CHROMIUM_PATH points at an existing browser when Playwright's own is not installed.
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
   mkdirSync('artifacts/screenshots', { recursive: true });
+
+  const robots = await fetch(`${home}robots.txt`);
+  assert.equal(robots.status, 200, 'robots.txt must be served');
+  assert.equal((await fetch(`${home}no-such-page/`)).status, 404, 'unknown pages must return 404');
 
   await Promise.all([390, 768, 1440].map(checkHome));
   await Promise.all([checkMotion(), checkFilter('reduce'), checkFilter('no-preference')]);
