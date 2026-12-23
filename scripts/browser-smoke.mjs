@@ -131,9 +131,12 @@ async function checkMotion() {
   assert.deepEqual(stuck, [], 'animated elements left hidden');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const leftovers = await page.locator('[data-drift] img').evaluateAll((images) =>
-    images.filter((image) => getComputedStyle(image).transform !== 'none').length);
-  assert.equal(leftovers, 0, 'reduced motion should revert scroll-linked transforms');
+  // The page hears about the change on a later frame. This times out if GSAP never reverts.
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('[data-drift] img')].every((image) => getComputedStyle(image).transform === 'none'),
+    undefined,
+    { timeout: 5000 },
+  );
   await page.close();
 }
 
