@@ -1,15 +1,27 @@
-﻿---
+---
 import '../styles/global.css';
-import Header from '../components/Header.astro';
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { site } from '../data/site';
 
 type Props = {
-  title: string;
-  description: string;
-  header?: 'dark' | 'light';
+  title?: string;
+  description?: string;
+  /** Photo used when the page is shared. Falls back to the brand card. */
+  image?: ImageMetadata;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
 };
 
-const { title, description, header = 'dark' } = Astro.props;
+const { title, description = site.description, image, imageAlt, type = 'website', noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name}, architecture and interior design studio`;
+
+// Social crawlers read JPEG far more reliably than WebP.
+const shared = image && (await getImage({ src: image, width: 1200, height: 630, fit: 'cover', format: 'jpeg', layout: 'none' }));
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
 ---
 
 <!doctype html>
@@ -17,183 +29,43 @@ const { title, description, header = 'dark' } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta property="og:title" content={title} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {Astro.site && <link rel="canonical" href={absolute(Astro.url.pathname)} />}
+    {Astro.site && <link rel="sitemap" href="/sitemap-index.xml" />}
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta
-      property="og:image"
-      content="/images/68d3eb39ac4175d7732cc152_Home.png"
-    />
-    <meta property="og:type" content="website" />
+    {Astro.site && <meta property="og:url" content={absolute(Astro.url.pathname)} />}
+    <meta property="og:image" content={absolute(shared ? shared.src : '/og.png')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={shared && imageAlt ? imageAlt : site.name} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <link
-      rel="shortcut icon"
-      type="image/x-icon"
-      href="/images/68d3eb33ae0a31ec18520a85_favicon.png"
-    />
-    <link
-      rel="apple-touch-icon"
-      href="/images/68d3eb3468ed83cc11b43537_webclip.png"
-    />
-    <link href="https://fonts.googleapis.com" rel="preconnect" />
-    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      document.documentElement.classList.add('js');
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline>
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('motion');
     </script>
-    <noscript>
-      <style>
-        .reveal {
-          opacity: 1 !important;
-          transform: none !important;
-        }
-      </style>
-    </noscript>
   </head>
   <body>
-    <Header variant={header} />
-    <main>
+    <a
+      href="#main"
+      class="fixed top-0 left-0 z-50 -translate-y-full bg-ink px-6 py-4 font-semibold text-white focus:translate-y-0"
+    >
+      Skip to content
+    </a>
+    <Header />
+    <main id="main" tabindex="-1" class="outline-none">
       <slot />
     </main>
     <Footer />
     <script>
-      // Reveal on scroll, one observer for the whole page.
-      const items = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-                io.unobserve(entry.target);
-              }
-            }
-          },
-          { threshold: 0.15 },
-        );
-        items.forEach((el) => io.observe(el));
-      } else {
-        items.forEach((el) => el.classList.add('is-visible'));
-      }
-
-      // Accessible menu navigation, no React hydration or effects.
-      const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
-      const menu = document.querySelector<HTMLElement>('[data-mobile-menu]');
-      const blur = document.querySelector<HTMLElement>('[data-menu-blur]');
-      const closeBtn = document.querySelector<HTMLButtonElement>('[data-menu-close]');
-      const desktopMenu = window.matchMedia('(min-width: 992px)');
-
-      function setMenu(open: boolean, restoreFocus = true) {
-        if (!menu) return;
-        menu.classList.toggle('open', open);
-        menu.setAttribute('aria-hidden', String(!open));
-        blur?.classList.toggle('hidden', !open);
-        burger?.setAttribute('aria-expanded', String(open));
-        document.body.style.overflow = open ? 'hidden' : '';
-        if (open) closeBtn?.focus();
-        else if (restoreFocus) burger?.focus();
-      }
-
-      burger?.addEventListener('click', () => setMenu(true));
-      closeBtn?.addEventListener('click', () => setMenu(false));
-      blur?.addEventListener('click', () => setMenu(false));
-      menu?.querySelectorAll('a[href]').forEach((link) => {
-        link.addEventListener('click', () => setMenu(false, false));
-      });
-
-      document.addEventListener('keydown', (event) => {
-        if (!menu?.classList.contains('open')) return;
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          setMenu(false);
-          return;
-        }
-        if (event.key !== 'Tab') return;
-
-        const focusable = Array.from(
-          menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-        ).filter((element) => element.getClientRects().length > 0);
-        if (focusable.length === 0) {
-          event.preventDefault();
-          return;
-        }
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        } else if (!menu.contains(document.activeElement)) {
-          event.preventDefault();
-          first.focus();
-        }
-      });
-
-      desktopMenu.addEventListener('change', () => {
-        if (desktopMenu.matches && menu?.classList.contains('open')) setMenu(false, false);
-      });
-
-      // Custom View cursor over project card images only. Fine pointers only.
-      // Loop idles when settled: no style writes, no queued frames.
-      const area = document.querySelector('[data-cursor-area]');
-      const cursor = document.querySelector('[data-cursor]');
-      const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      if (area instanceof HTMLElement && cursor instanceof HTMLElement && finePointer) {
-        const targets = Array.from(area.querySelectorAll('.project-card img'));
-        let x = 0;
-        let y = 0;
-        let rx = 0;
-        let ry = 0;
-        let raf = 0;
-        const settle = () => {
-          if (Math.abs(x - rx) < 0.1) rx = x;
-          if (Math.abs(y - ry) < 0.1) ry = y;
-        };
-        const loop = () => {
-          rx += (x - rx) * 0.15;
-          ry += (y - ry) * 0.15;
-          settle();
-          cursor.style.transform = `translate(${rx}px, ${ry}px)`;
-          if (rx !== x || ry !== y) {
-            raf = requestAnimationFrame(loop);
-          } else {
-            raf = 0;
-          }
-        };
-        const kick = () => {
-          if (!raf) raf = requestAnimationFrame(loop);
-        };
-        const show = (event: Event) => {
-          const point = event as PointerEvent;
-          x = point.clientX;
-          y = point.clientY;
-          rx = x;
-          ry = y;
-          cursor.style.transform = `translate(${rx}px, ${ry}px)`;
-          cursor.classList.add('on');
-          kick();
-        };
-        const hide = () => cursor.classList.remove('on');
-        targets.forEach((target) => {
-          target.addEventListener('pointerenter', show);
-          target.addEventListener('pointerleave', hide);
-          target.addEventListener('pointermove', (event) => {
-            const point = event as PointerEvent;
-            x = point.clientX;
-            y = point.clientY;
-            kick();
-          });
-        });
-      }
+      import '../scripts/motion';
     </script>
   </body>
 </html>
-

@@ -1,35 +1,14 @@
-﻿---
+---
+import Action from '../components/Action.astro';
+import PageHead from '../components/PageHead.astro';
 import Base from '../layouts/Base.astro';
 ---
 
-<Base title="Not Found | ProForma" description="The page you are looking for does not exist.">
-  <section class="section section-margin">
-    <div class="container not-found">
-      <h1 class="reveal">404</h1>
-      <div class="text-s reveal">The page you are looking for doesn't exist or has moved.</div>
-      <div class="reveal">
-        <a class="button-white" href="/" aria-label="Back home">
-          <span class="swap">
-            <span>Back home</span>
-            <span aria-hidden="true">Back home</span>
-          </span>
-        </a>
-      </div>
+<Base title="Page not found" description="The page you are looking for does not exist." noindex>
+  <PageHead title="Page not found" intro="The page you are looking for doesn't exist or has moved.">
+    <div class="mt-10 flex flex-wrap gap-4">
+      <Action href="/" variant="ink">Back home</Action>
+      <Action href="/faq" variant="outline">Questions and answers</Action>
     </div>
-  </section>
+  </PageHead>
 </Base>
-
-<style>
-  .section-margin {
-    padding-top: 16.88rem;
-    min-height: 70svh;
-  }
-
-  .not-found {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    align-items: flex-start;
-  }
-</style>
-

@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import Action from '../../components/Action.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import RowLink from '../../components/RowLink.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Base from '../../layouts/Base.astro';
+import { formatPrice, getServices } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const services = await getServices();
+  return services.map((service) => ({
+    params: { slug: service.id },
+    props: { service, others: services.filter((other) => other.id !== service.id) },
+  }));
+}
+
+const { service, others } = Astro.props;
+const { title, description, cover, coverAlt, priceUsd } = service.data;
+const { Content } = await render(service);
+---
+
+<Base title={title} description={description} image={cover} imageAlt={coverAlt}>
+  <PageHead title={title} intro={description} image={cover} imageAlt={coverAlt}>
+    <Breadcrumb slot="before" parent={{ label: 'Services', href: '/services' }} current={title} class="mb-auto" />
+    <div data-enter="text" class="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <Action href="/contact">Ask about this service</Action>
+      <p class="display text-heading">from {formatPrice(priceUsd)}</p>
+    </div>
+  </PageHead>
+  <section class="bg-white px-gutter py-section">
+    <div class="rich-text mx-auto max-w-2xl"><Content /></div>
+  </section>
+  <section class="px-gutter py-section">
+    <h2 data-reveal class="display text-title">Other services</h2>
+    <ul class="mt-10">
+      {
+        others.map((other) => (
+          <li>
+            <RowLink href={`/services/${other.id}`} title={other.data.title} note={`from ${formatPrice(other.data.priceUsd)}`} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+  <ContactCta />
+</Base>

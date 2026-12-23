@@ -1,32 +1,28 @@
-﻿---
+---
+import Advantages from '../components/sections/Advantages.astro';
+import ContactCta from '../components/sections/ContactCta.astro';
+import Faq from '../components/sections/Faq.astro';
+import FeaturedProjects from '../components/sections/FeaturedProjects.astro';
+import Hero from '../components/sections/Hero.astro';
+import Journal from '../components/sections/Journal.astro';
+import Logos from '../components/sections/Logos.astro';
+import Principles from '../components/sections/Principles.astro';
+import Reviews from '../components/sections/Reviews.astro';
+import Services from '../components/sections/Services.astro';
+import Team from '../components/sections/Team.astro';
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import Services from '../components/Services.astro';
-import LogosMarquee from '../components/LogosMarquee.astro';
-import Projects from '../components/Projects.astro';
-import Advantages from '../components/Advantages.astro';
-import AboutGallery from '../components/AboutGallery.astro';
-import Faq from '../components/Faq.astro';
-import TeamGrid from '../components/TeamGrid.astro';
-import Reviews from '../components/Reviews.astro';
-import BlogPreview from '../components/BlogPreview.astro';
-import CTASection from '../components/CTASection.astro';
 ---
 
-<Base
-  title="ProForma — Curated living experiences"
-  description="ProForma offers comprehensive solutions in architectural design, interior design, and space planning. Discover our stunning projects, client testimonials, and expert blog articles. Transform your residential and commercial spaces with us."
->
+<Base>
   <Hero />
-  <LogosMarquee />
+  <Logos />
   <Services />
   <Advantages />
-  <Projects />
-  <AboutGallery />
+  <FeaturedProjects />
+  <Principles />
   <Faq />
-  <TeamGrid />
+  <Team />
   <Reviews />
-  <BlogPreview />
-  <CTASection />
+  <Journal />
+  <ContactCta />
 </Base>
-

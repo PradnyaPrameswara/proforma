@@ -1,100 +1,64 @@
-﻿---
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import PageHead from '../components/PageHead.astro';
+import Faq from '../components/sections/Faq.astro';
+import { brief, contact, telHref } from '../data/site';
 import Base from '../layouts/Base.astro';
-import CTASection from '../components/CTASection.astro';
-import { contactIntro, contactCards } from '../content/landing';
+
+const links = [
+  ...(contact.phone ? [{ label: contact.phone, href: telHref(contact.phone) }] : []),
+  ...(contact.email ? [{ label: contact.email, href: `mailto:${contact.email}` }] : []),
+];
+const cards = [links.length, contact.address.length].filter(Boolean).length;
+const intro = links.length
+  ? 'Tell us about your space. The list below helps you write a brief we can answer quickly.'
+  : 'Our phone number and email are not published yet. Use the list below to get your brief ready in the meantime.';
 ---
 
-<Base
-  title="Contact | ProForma"
-  description="Need an architectural or design project? Contact ProForma by phone, email, or social media."
-  header="light"
->
-  <section class="section section-margin section-long-bottom" id="hero">
-    <div class="container">
-      <h1 class="reveal">{contactIntro.title}</h1>
-      <div class="contact-card-wrapper">
-        {
-          contactCards.map((card) => (
-            <div class="contact-card reveal">
-              <div class="heading-s">{card.title}</div>
-              {card.title === 'Contact' ? (
-                <div class="contact-links">
-                  {(card.links ?? []).map((link) => (
-                    <a class="text-inner-link" href={link.href}>
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              ) : card.title === 'Social' ? (
-                <div class="contact-social-card">
-                  {(card.links ?? []).map((link) => (
-                    <a class="text-inner-link" href={link.href} target="_blank" rel="noreferrer">
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              ) : (
-                <div class="contact-lines">
-                  {card.lines.map((line) => (
-                    <div class="text-s">{line}</div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))
-        }
-      </div>
-    </div>
+<Base title="Contact" description="How to start a project with ProForma, and what to put in your brief.">
+  <PageHead title="Start a project" intro={intro}>
+    <Breadcrumb slot="before" current="Contact" class="mb-10" />
+  </PageHead>
+  {
+    cards > 0 && (
+      <section class:list={['grid bg-white', cards === 2 && 'md:grid-cols-2']}>
+        {links.length > 0 && (
+          <div class="px-gutter py-14 lg:py-20">
+            <h2 class="font-semibold">Contact</h2>
+            <p class="display mt-4 flex flex-col items-start gap-3 text-heading [overflow-wrap:anywhere]">
+              {links.map((link) => (
+                <a href={link.href} class="underline decoration-vermilion decoration-3 underline-offset-8 hover:text-vermilion">
+                  {link.label}
+                </a>
+              ))}
+            </p>
+          </div>
+        )}
+        {contact.address.length > 0 && (
+          <div class="bg-ground px-gutter py-14 lg:py-20">
+            <h2 class="font-semibold">Address</h2>
+            <address class="display mt-4 text-heading leading-tight! not-italic">
+              {contact.address.map((line) => (
+                <span class="block">{line}</span>
+              ))}
+            </address>
+          </div>
+        )}
+      </section>
+    )
+  }
+  <section class="grid gap-12 bg-ink px-gutter py-section text-white lg:grid-cols-[5fr_8fr]">
+    <h2 data-reveal class="display max-w-[10ch] text-title">What to put in your brief</h2>
+    <dl class="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+      {
+        brief.map((item) => (
+          <div data-reveal>
+            <dt class="display text-heading text-sky">{item.title}</dt>
+            <dd class="mt-3 max-w-[46ch] text-white/85">{item.body}</dd>
+          </div>
+        ))
+      }
+    </dl>
   </section>
-
-  <CTASection />
+  <Faq title="Before you write" />
 </Base>
-
-<style>
-  .section-margin {
-    padding-top: 16.88rem;
-  }
-
-  .contact-card-wrapper {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-    margin-top: 2.5rem;
-  }
-
-  .contact-card {
-    background: var(--white);
-    padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 5rem;
-  }
-
-  .contact-links,
-  .contact-lines {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .contact-social-card {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-  }
-
-  .text-inner-link {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  @media (max-width: 767px) {
-    .contact-card-wrapper {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-

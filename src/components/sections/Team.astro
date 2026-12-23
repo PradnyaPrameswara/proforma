@@ -1,0 +1,40 @@
+---
+import { getTeam } from '@/lib/content';
+import Action from '../Action.astro';
+import Photo from '../Photo.astro';
+
+const team = await getTeam();
+---
+
+<section class="pt-section">
+  <div class="flex flex-wrap items-end justify-between gap-6 px-gutter pb-12">
+    <h2 data-reveal class="display text-title">Our team of specialists</h2>
+    <Action href="/team" variant="outline">Meet the team</Action>
+  </div>
+  <ul
+    tabindex="0"
+    aria-label="Team members"
+    class="flex snap-x snap-mandatory overflow-x-auto xl:grid xl:grid-cols-5"
+  >
+    {
+      team.map(({ id, data }) => (
+        <li class="flex w-[72vw] shrink-0 snap-start sm:w-[36vw] xl:w-auto">
+          <a href={`/team/${id}`} class="group flex w-full flex-col">
+            <span data-unveil class="block aspect-4/5 overflow-hidden">
+              <Photo
+                src={data.photo}
+                alt=""
+                sizes="(min-width: 80rem) 20vw, (min-width: 40rem) 36vw, 72vw"
+                class="transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+              />
+            </span>
+            <span class="flex flex-1 flex-col gap-1 bg-white p-6 transition-colors duration-200 group-hover:bg-ink group-hover:text-white">
+              <span class="text-lead font-semibold">{data.name}</span>
+              <span class="opacity-80">{data.role}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>

@@ -1,0 +1,20 @@
+---
+import { readFileSync } from 'node:fs';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import Base from '../../layouts/Base.astro';
+
+// Read as a file, because Vite would try to run an import without an extension as code.
+const licenseText = readFileSync('node_modules/@fontsource-variable/archivo/LICENSE', 'utf8');
+---
+
+<Base title="Archivo font license" description="Full text of the SIL Open Font License for Archivo, the typeface used on this site.">
+  <PageHead title="Archivo license">
+    <Breadcrumb slot="before" parent={{ label: 'Licenses', href: '/licenses' }} current="Archivo" class="mb-10" />
+  </PageHead>
+  <section class="bg-white px-gutter py-section">
+    <div class="rich-text mx-auto max-w-2xl">
+      {licenseText.trim().split(/\r?\n\s*\r?\n/).map((paragraph) => <p class="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{paragraph}</p>)}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,10 @@
+---
+import { ArrowRight } from 'lucide-react';
+import { buttonVariants, type ButtonStyle } from '@/components/ui/button';
+
+type Props = { href: string; variant?: ButtonStyle['variant'] };
+
+const { href, variant } = Astro.props;
+---
+
+<a href={href} class={buttonVariants({ variant })}><slot /><ArrowRight aria-hidden="true" /></a>

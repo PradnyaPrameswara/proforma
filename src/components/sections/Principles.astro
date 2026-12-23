@@ -1,0 +1,36 @@
+---
+import canopy from '@/assets/photos/red-canopy.webp';
+import frame from '@/assets/photos/red-frame-house.webp';
+import roofline from '@/assets/photos/red-roofline.webp';
+import { principles } from '@/data/site';
+import Photo from '../Photo.astro';
+
+const looks = [
+  { plane: 'bg-sky', image: roofline, alt: 'Red standing-seam roof against a slate blue sky' },
+  { plane: 'bg-vermilion text-white', image: frame, alt: 'White house wrapped in a bold red frame beside a pool' },
+  { plane: 'bg-ink text-white', image: canopy, alt: 'Curved red canopy with radiating ribs under a teal sky' },
+];
+---
+
+{/* On large screens each panel sticks, so the next one slides over it like a stacked sheet. */}
+<section aria-label="How we work">
+  {
+    principles.map((item, index) => (
+      <article
+        class:list={[
+          'grid lg:sticky lg:top-header lg:h-[calc(100svh-var(--spacing-header))] lg:min-h-[36rem] lg:grid-cols-2',
+          looks[index].plane,
+        ]}
+      >
+        <div class:list={['flex flex-col justify-end gap-5 px-gutter py-14 lg:py-16', index % 2 === 1 && 'lg:order-last']}>
+          <h2 class="display text-title">{item.title}</h2>
+          <p class="max-w-[36ch] text-lead font-semibold">{item.lead}</p>
+          <p class="max-w-[58ch]">{item.body}</p>
+        </div>
+        <div data-drift class="relative aspect-4/3 overflow-hidden lg:aspect-auto">
+          <Photo src={looks[index].image} alt={looks[index].alt} sizes="(min-width: 64rem) 50vw, 100vw" class="absolute inset-0" />
+        </div>
+      </article>
+    ))
+  }
+</section>

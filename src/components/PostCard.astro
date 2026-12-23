@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate } from '@/lib/content';
+import Photo from './Photo.astro';
+
+type Props = {
+  post: CollectionEntry<'blog'>;
+  sizes: string;
+  /** Image beside the text instead of above it. */
+  row?: boolean;
+  summary?: boolean;
+};
+
+const { post, sizes, row = false, summary = false } = Astro.props;
+const { title, description, date, readMinutes, cover, coverAlt } = post.data;
+---
+
+<a href={`/blog/${post.id}`} class:list={['group grid h-full', row ? 'sm:grid-cols-2' : 'grid-rows-[auto_1fr]']}>
+  <span class:list={['block aspect-4/3 overflow-hidden', row && 'sm:aspect-auto sm:min-h-64']}>
+    <Photo
+      src={cover}
+      alt={coverAlt}
+      sizes={sizes}
+      class="transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+    />
+  </span>
+  <span
+    class="flex flex-col gap-3 bg-ground p-6 transition-colors duration-200 group-hover:bg-ink group-hover:text-white lg:p-8"
+  >
+    <span class="opacity-80"><time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>, {readMinutes} min read</span>
+    <span class="display text-heading">{title}</span>
+    {summary && <span class="max-w-[60ch] opacity-85">{description}</span>}
+  </span>
+</a>

@@ -1,0 +1,54 @@
+---
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { reviews } from '@/data/reviews';
+import Action from '../Action.astro';
+import ReviewCard from '../ReviewCard.astro';
+
+const featured = reviews.filter((review) => review.featured);
+const button = buttonVariants({ variant: 'ink', size: 'icon' });
+---
+
+<section class="bg-sky py-section">
+  <div class="flex flex-wrap items-end justify-between gap-8 px-gutter">
+    <h2 data-reveal class="display max-w-[16ch] text-title">What our clients say</h2>
+    <div class="flex gap-px">
+      <Action href="/reviews" variant="ink">All reviews</Action>
+      <button type="button" data-review-step="-1" aria-label="Previous reviews" class={button}>
+        <ArrowLeft aria-hidden="true" />
+      </button>
+      <button type="button" data-review-step="1" aria-label="Next reviews" class={button}>
+        <ArrowRight aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+  <ul
+    data-review-track
+    tabindex="0"
+    aria-label="Client reviews"
+    class="mt-12 flex snap-x scroll-pl-(--spacing-gutter) gap-px overflow-x-auto px-gutter [scrollbar-width:none]"
+  >
+    {
+      featured.map((review) => (
+        <li class="flex w-[82vw] shrink-0 snap-start sm:w-[27rem]">
+          <ReviewCard review={review} />
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  const track = document.querySelector<HTMLElement>('[data-review-track]');
+  document.querySelectorAll<HTMLElement>('[data-review-step]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const card = track?.firstElementChild;
+      if (!track || !card) return;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({
+        left: card.getBoundingClientRect().width * Number(button.dataset.reviewStep),
+        behavior: calm ? 'auto' : 'smooth',
+      });
+    }),
+  );
+</script>

@@ -1,0 +1,35 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import RowLink from '../../components/RowLink.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import { questionTopics } from '../../content.config';
+import Base from '../../layouts/Base.astro';
+import { getQuestions } from '../../lib/content';
+
+const questions = await getQuestions();
+const planes = ['bg-white', 'bg-ground'];
+---
+
+<Base title="Frequently asked questions" description="Answers about ProForma services, projects, payment, cancellation and using this site.">
+  <PageHead title="Questions and answers">
+    <Breadcrumb slot="before" current="FAQ" class="mb-10" />
+  </PageHead>
+  {
+    questionTopics.map((topic, index) => (
+      <section class:list={['grid gap-8 px-gutter py-section lg:grid-cols-[4fr_9fr]', planes[index % 2]]}>
+        <h2 data-reveal class="display max-w-[12ch] text-title">{topic}</h2>
+        <ul>
+          {questions
+            .filter(({ data }) => data.topic === topic)
+            .map(({ id, data }) => (
+              <li data-reveal>
+                <RowLink href={`/faq/${id}`} title={data.question} body={data.answer} />
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))
+  }
+  <ContactCta />
+</Base>

@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Team from '../../components/sections/Team.astro';
+import Base from '../../layouts/Base.astro';
+import { telHref } from '../../data/site';
+import { getTeam } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getTeam()).map((member) => ({ params: { slug: member.id }, props: { member } }));
+}
+
+const { member } = Astro.props;
+const { name, role, description, photo, email, phone } = member.data;
+const { Content } = await render(member);
+const alt = `Portrait of ${name}`;
+const links = [
+  ...(email ? [{ label: email, href: `mailto:${email}` }] : []),
+  ...(phone ? [{ label: phone, href: telHref(phone) }] : []),
+];
+---
+
+<Base title={`${name}, ${role}`} description={description} image={photo} imageAlt={alt}>
+  <PageHead title={name} intro={role} image={photo} imageAlt={alt}>
+    <Breadcrumb slot="before" parent={{ label: 'Team', href: '/team' }} current={name} class="mb-auto" />
+    {
+      links.length > 0 && (
+        <ul data-enter="text" class="flex flex-wrap gap-x-8 gap-y-2 font-semibold">
+          {links.map((link) => (
+            <li>
+              <a class="underline underline-offset-4 hover:text-sky" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </PageHead>
+  <section class="bg-white px-gutter py-section">
+    <p class="mx-auto mb-12 max-w-2xl text-heading leading-tight font-semibold">{description}</p>
+    <div class="rich-text mx-auto max-w-2xl"><Content /></div>
+  </section>
+  <Team />
+  <ContactCta />
+</Base>

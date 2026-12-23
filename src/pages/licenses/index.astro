@@ -1,0 +1,30 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Licenses" description="Licenses for the photography, typeface and source template used on the ProForma site.">
+  <PageHead title="Licenses">
+    <Breadcrumb slot="before" current="Licenses" class="mb-10" />
+  </PageHead>
+  <section class="bg-white px-gutter py-section">
+    <div class="rich-text mx-auto max-w-2xl">
+      <h2>Photography</h2>
+      <p>
+        Images are sourced from Unsplash and Pexels. Some were generated with Midjourney.
+      </p>
+      <h2>Typeface</h2>
+      <p>
+        Archivo by Omnibus-Type, served from this site under the SIL Open Font License 1.1.
+        <a href="/licenses/archivo">Read the full license</a>.
+      </p>
+      <h2>Content</h2>
+      <p>
+        Text and photography originate from the ProForma template by
+        Digital Butlers. The design and code of
+        this site are a separate implementation.
+      </p>
+    </div>
+  </section>
+</Base>

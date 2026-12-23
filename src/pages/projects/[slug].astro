@@ -1,0 +1,55 @@
+---
+import { render } from 'astro:content';
+import Action from '../../components/Action.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Faq from '../../components/sections/Faq.astro';
+import Base from '../../layouts/Base.astro';
+import { formatDate, getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => {
+    const others = projects.filter((other) => other.id !== project.id);
+    const same = others.filter((other) => other.data.category === project.data.category);
+    return { params: { slug: project.id }, props: { project, related: [...new Set([...same, ...others])].slice(0, 3) } };
+  });
+}
+
+const { project, related } = Astro.props;
+const { title, description, cover, coverAlt, client, budget, date, location, service } = project.data;
+const { Content } = await render(project);
+const facts = { Client: client, Budget: budget, Date: formatDate(date), Location: location, Service: service };
+---
+
+<Base title={title} description={description} image={cover} imageAlt={coverAlt}>
+  <PageHead title={title} intro={description} image={cover} imageAlt={coverAlt}>
+    <Breadcrumb slot="before" parent={{ label: 'Projects', href: '/projects' }} current={title} class="mb-auto" />
+  </PageHead>
+  <section class="bg-white">
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-8 bg-sky px-gutter py-10 md:grid-cols-3 xl:grid-cols-5">
+      {
+        Object.entries(facts).map(([label, value]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd class="mt-1 text-lead leading-snug font-semibold">{value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="px-gutter py-section"><div class="rich-text mx-auto max-w-2xl"><Content /></div></div>
+  </section>
+  <section class="px-gutter py-section">
+    <div class="flex flex-wrap items-end justify-between gap-6 pb-12">
+      <h2 data-reveal class="display text-title">Related projects</h2>
+      <Action href="/projects" variant="outline">All projects</Action>
+    </div>
+    <div class="grid gap-6 md:grid-cols-3">
+      {related.map((item) => <div data-reveal class="flex"><ProjectCard project={item} sizes="(min-width: 48rem) 30vw, 92vw" class="w-full" /></div>)}
+    </div>
+  </section>
+  <Faq />
+  <ContactCta />
+</Base>

@@ -1,0 +1,28 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('/src/assets/logos/*.webp', { eager: true });
+const names = {
+  acme: 'Acme Corp',
+  focalpoint: 'FocalPoint',
+  nietzsche: 'Nietzsche',
+  'global-bank': 'GlobalBank',
+  catalog: 'Catalog',
+  capsule: 'Capsule',
+  sisyphus: 'Sisyphus',
+  layers: 'Layers',
+};
+---
+
+<section aria-label="Clients" class="bg-white px-gutter py-10">
+  <ul class="grid grid-cols-2 items-center gap-x-6 gap-y-8 sm:grid-cols-4 xl:grid-cols-8">
+    {
+      Object.entries(names).map(([file, name]) => (
+        <li>
+          <Image src={files[`/src/assets/logos/${file}.webp`].default} alt={name} layout="none" class="h-7 w-auto" />
+        </li>
+      ))
+    }
+  </ul>
+</section>

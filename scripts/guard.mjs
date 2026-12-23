@@ -1,19 +1,21 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
-const sourceExtensions = new Set(['.astro', '.css', '.html', '.js', '.jsx', '.json', '.ts', '.tsx']);
+const sourceExtensions = new Set(['.astro', '.css', '.html', '.js', '.jsx', '.json', '.md', '.ts', '.tsx']);
 const buildExtensions = new Set(['.css', '.html', '.js']);
 const sourceRules = [
   ['Webflow runtime or hosted assets', /(?:webflow(?:\.js|\.schunk|\.io)|cdn\.prod\.website-files\.com)/i],
   ['Webflow generated markup', /(?:data-w-id|data-wf-|w-richtext-|w-commerce-|w-dyn-|w-node-)/i],
   ['jQuery', /(?:\bjquery\b|\$\s*\(\s*document\s*\))/i],
-  ['Radix UI', /@radix-ui\//i],
+  ['Webflow class name', /class(?:Name|:list)?=[^>]*["' ](?:w-(?:nav|dropdown|layout|inline|slider|tab|form|button|container|row|col)\b|div-block|collection-item|text-block-\d)/i],
+  ['Radix UI or Base UI', /@(?:radix-ui|base-ui)\//i],
+  ['placeholder text', /\blorem\b|\bipsum\b/i],
   ['React effects', /\b(?:useEffect|useLayoutEffect)\b/],
 ];
 
 // React itself may export useEffect in its vendor bundle even when application code never calls it.
-// Scan effects in source only. The built output still must contain no Webflow or Radix dependencies.
-const buildRules = sourceRules.filter(([label]) => label.startsWith('Webflow') || label === 'Radix UI');
+// Scan effects in source only. The built output still must contain no Webflow, Radix, Base UI or placeholder text.
+const buildRules = sourceRules.filter(([label]) => label !== 'React effects' && label !== 'jQuery');
 
 let failed = false;
 function scan(dir, extensions, rules) {
@@ -38,8 +40,53 @@ function scan(dir, extensions, rules) {
   }
 }
 
+/** The only other websites this site links to: the developer credit in the footer. */
+const allowedExternal = new Set([
+  'https://github.com/PradnyaPrameswara',
+  'https://www.linkedin.com/in/pradnyaprameswara/',
+]);
+
+function pages(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((item) => {
+    const path = join(dir, item.name);
+    if (item.isDirectory()) return pages(path);
+    return item.name.endsWith('.html') ? [path] : [];
+  });
+}
+
+/** Every link in the built site must reach a built page, file or anchor, or an allowed website. */
+function checkLinks(dir) {
+  const report = (page, href, reason) => {
+    console.error(`${relative(dir, page)}: ${href} ${reason}`);
+    failed = true;
+  };
+  const linked = new Set();
+  const html = new Map(pages(dir).map((path) => [path, readFileSync(path, 'utf8')]));
+  for (const [page, content] of html) {
+    for (const [, href] of content.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)) {
+      if (/^(?:mailto|tel):./.test(href) || allowedExternal.has(href)) continue;
+      const [path, anchor] = href.split('#');
+      if (!href.startsWith('/') && !href.startsWith('#')) {
+        report(page, href, 'leaves the site');
+        continue;
+      }
+      const target = path ? join(dir, decodeURIComponent(path), 'index.html') : page;
+      if (!html.has(target)) report(page, href, 'has no page');
+      else if (anchor && !html.get(target).includes(`id="${anchor}"`)) report(page, href, 'has no such anchor');
+      if (target !== page) linked.add(target);
+    }
+  }
+  const unlisted = ['index.html', '404.html', join('style-guide', 'index.html')].map((path) => join(dir, path));
+  for (const page of html.keys()) {
+    if (!linked.has(page) && !unlisted.includes(page)) report(page, 'page', 'is not linked from anywhere');
+  }
+}
+
 scan('src', sourceExtensions, sourceRules);
-if (process.argv.includes('--dist')) scan('dist', buildExtensions, buildRules);
+if (process.argv.includes('--dist')) {
+  scan('dist', buildExtensions, buildRules);
+  if (existsSync('dist')) checkLinks('dist');
+}
 if (failed) process.exit(1);
 console.log(process.argv.includes('--dist')
   ? 'Source and built output guards passed.'

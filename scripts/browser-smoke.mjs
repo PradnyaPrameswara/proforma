@@ -1,18 +1,32 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { chromium } from 'playwright-core';
 
-const base = 'http://127.0.0.1:4321';
-const server = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', [
-  'run', 'preview', '--', '--host', '127.0.0.1', '--port', '4321',
-], { stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+/** A port the system reports as free, so other local servers are left alone. */
+const port = await new Promise((resolve, reject) => {
+  const probe = createServer();
+  probe.once('error', reject);
+  probe.listen(0, '127.0.0.1', () => {
+    const { port: free } = probe.address();
+    probe.close(() => resolve(free));
+  });
+});
+const base = `http://127.0.0.1:${port}`;
+
+// Run the CLI through node: spawning npm.cmd fails on current Node for Windows.
+const server = spawn(
+  process.execPath,
+  ['node_modules/astro/bin/astro.mjs', 'preview', '--host', '127.0.0.1', '--port', String(port)],
+  { stdio: ['ignore', 'pipe', 'pipe'] },
+);
 let serverOutput = '';
-server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
-server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
+server.stdout.on('data', (chunk) => { serverOutput += chunk; });
+server.stderr.on('data', (chunk) => { serverOutput += chunk; });
 
 async function ready() {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 120; i++) {
     if (server.exitCode !== null) throw new Error('Preview exited early: ' + serverOutput);
     try {
       const response = await fetch(base, { signal: AbortSignal.timeout(1200) });
@@ -25,120 +39,147 @@ async function ready() {
   throw new Error('Preview did not become ready: ' + serverOutput);
 }
 
+const failures = [];
 let browser;
+
+async function open(route, { width, height = 900, reducedMotion = 'reduce' }) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion });
+  page.on('pageerror', (error) => failures.push(`${route} at ${width}px: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.url().startsWith(base) && response.status() >= 400) {
+      failures.push(`${route} at ${width}px: HTTP ${response.status()} ${response.url()}`);
+    }
+  });
+  const response = await page.goto(base + route, { waitUntil: 'load' });
+  assert.equal(response?.status(), 200, `${route} must respond successfully`);
+  return page;
+}
+
+async function scrollThrough(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.6) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+  });
+}
+
+async function checkHome(width) {
+  const page = await open('/', { width });
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(await page.locator('h1').count(), 1, 'homepage needs one H1');
+  assert.equal(await page.locator('main > section').count(), 11, 'homepage section count changed');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(overflow <= 1, `homepage overflow at ${width}px: ${overflow}px`);
+
+  const credit = page.locator('footer');
+  assert.equal(await credit.locator('a[href="https://github.com/PradnyaPrameswara"]').count(), 1);
+  assert.equal(await credit.locator('a[href="https://www.linkedin.com/in/pradnyaprameswara/"]').count(), 1);
+
+  if (width === 390) {
+    await page.locator('[data-menu-open]').click();
+    const menu = page.locator('[data-menu]');
+    assert.equal(await menu.isVisible(), true, 'menu should open');
+    assert.equal(await menu.evaluate((el) => el.contains(document.activeElement)), true, 'menu should take focus');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('[data-menu-open]').evaluate((el) => el === document.activeElement), true);
+    await page.locator('main a[href^="/faq/"]').first().click();
+    await page.waitForURL(/\/faq\/.+/);
+    assert.equal(await page.locator('[aria-label="Breadcrumb"] a[href="/faq"]').count(), 1, 'question page needs a way back');
+    await page.goto(base);
+  }
+
+  if (width === 1440) {
+    await page.locator('[data-service="space-planning"]').hover();
+    assert.equal(await page.locator('[data-service-photo="space-planning"]').isVisible(), true);
+    assert.equal(await page.locator('[data-service-photo="decoration"]').isVisible(), false);
+    await page.locator('[data-review-step="1"]').click();
+    assert.ok(await page.locator('[data-review-track]').evaluate((el) => el.scrollLeft) > 0, 'reviews should scroll');
+  }
+
+  await page.locator('#newsletter-email').scrollIntoViewIfNeeded();
+  await page.locator('astro-island:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.locator('#newsletter-email').fill('nope');
+  await page.getByRole('button', { name: 'Subscribe' }).click();
+  assert.equal(await page.locator('#newsletter-email').getAttribute('aria-invalid'), 'true');
+  await page.locator('#newsletter-email').fill('name@example.com');
+  await page.getByRole('button', { name: 'Subscribe' }).click();
+  assert.match(await page.locator('#newsletter-status').innerText(), /not sent or stored/);
+
+  await scrollThrough(page);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.screenshot({ path: `artifacts/screenshots/home-${width}.png`, fullPage: true, timeout: 90000 });
+  await page.close();
+}
+
+/** With motion on, every animated element must end fully visible. */
+async function checkMotion() {
+  const page = await open('/', { width: 1440, reducedMotion: 'no-preference' });
+  await scrollThrough(page);
+  await page.waitForTimeout(1500);
+  const stuck = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-enter], [data-reveal], [data-unveil]')]
+      .filter((el) => {
+        const style = getComputedStyle(el);
+        return style.opacity !== '1' || /[1-9]/.test(style.clipPath.replace('none', ''));
+      })
+      .map((el) => `${el.tagName} ${el.textContent.trim().slice(0, 40)}`),
+  );
+  assert.deepEqual(stuck, [], 'animated elements left hidden');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const leftovers = await page.locator('[data-drift] img').evaluateAll((images) =>
+    images.filter((image) => getComputedStyle(image).transform !== 'none').length);
+  assert.equal(leftovers, 0, 'reduced motion should revert scroll-linked transforms');
+  await page.close();
+}
+
+async function checkFilter(reducedMotion) {
+  const page = await open('/projects', { width: 1280, reducedMotion });
+  const cards = page.locator('[data-category]');
+  const all = await cards.count();
+  await page.locator('[data-filter="Architecture"]').click();
+  await page.locator('[data-filter="Interior"]').click();
+  await page.waitForTimeout(800);
+  const shown = await cards.evaluateAll((els) =>
+    els.filter((el) => el.checkVisibility({ opacityProperty: true })).map((el) => el.dataset.category));
+  assert.ok(shown.length > 0 && shown.length < all && shown.every((category) => category === 'Interior'), `filter shows ${shown}`);
+  assert.equal(await page.locator('[data-filter="Interior"]').getAttribute('aria-pressed'), 'true');
+  await page.close();
+}
+
+const routes = [
+  '/about-us', '/services', '/projects', '/team', '/reviews', '/blog', '/faq', '/contact',
+  '/licenses', '/licenses/archivo', '/privacy-policy', '/style-guide',
+  '/services/decoration', '/projects/the-garden-initiative', '/team/interior-director', '/reviews/brendan',
+  '/blog/innovative-materials-in-architecture',
+  '/faq/can-i-cancel-a-project', '/faq/do-you-work-without-prepayment', '/faq/where-to-leave-feedback',
+  '/faq/what-to-do-about-technical-problems', '/faq/how-to-contact-technical-support',
+  '/faq/what-is-included-in-each-service', '/faq/how-does-a-project-run',
+];
+
+async function checkRoute(route, width) {
+  const page = await open(route, { width });
+  assert.equal(await page.locator('h1').count(), 1, `${route} needs one H1`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(overflow <= 1, `horizontal overflow on ${route} at ${width}px: ${overflow}px`);
+  await page.close();
+}
+
 try {
   await ready();
-  console.log('Preview ready; launching browser smoke checks');
-  browser = await chromium.launch({ headless: true });
+  // CHROMIUM_PATH points at an existing browser when Playwright's own is not installed.
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
   mkdirSync('artifacts/screenshots', { recursive: true });
-  const failures = [];
 
-  for (const width of [390, 768, 1440]) {
-    console.log(`Checking home at ${width}px`);
-    const page = await browser.newPage({
-      viewport: { width, height: 900 },
-      deviceScaleFactor: 1,
-      reducedMotion: 'reduce',
-    });
-    page.on('pageerror', (error) => failures.push(`${width}px: ${error.message}`));
-    page.on('response', (response) => {
-      if (response.url().startsWith(base) && response.status() >= 400) {
-        failures.push(`${width}px: HTTP ${response.status()} ${response.url()}`);
-      }
-    });
-    const response = await page.goto(base, { waitUntil: 'networkidle' });
-    assert.equal(response?.status(), 200, 'homepage must respond successfully');
-    await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.locator('main h1').count(), 1, 'homepage needs one H1');
-    assert.equal(await page.locator('main > section').count(), 11, 'homepage section order changed');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert.ok(overflow <= 1, `homepage overflow at ${width}px: ${overflow}px`);
-
-    // The viewport capture is the true browser view, including fixed backgrounds.
-    // Full-page captures may reposition viewport-fixed backgrounds during stitching.
-    await page.screenshot({
-      path: `artifacts/screenshots/viewport-home-${width}.png`,
-      fullPage: false,
-      animations: 'disabled',
-      timeout: 90000,
-    });
-
-
-    if (width === 390) {
-      await page.locator('[data-burger]').click();
-      const menu = page.locator('[data-mobile-menu]');
-      assert.equal(await menu.getAttribute('aria-hidden'), 'false');
-      assert.equal(await page.locator('[data-menu-close]').evaluate((el) => el === document.activeElement), true);
-      await page.keyboard.press('Escape');
-      assert.equal(await menu.getAttribute('aria-hidden'), 'true');
-      assert.equal(await page.locator('[data-burger]').evaluate((el) => el === document.activeElement), true);
-      await page.locator('.faq summary').first().click();
-      assert.equal(await page.locator('.faq').first().getAttribute('open'), '');
-    }
-
-    if (width === 1440) {
-      const tab = page.locator('[data-autotabs] [data-tab]').first();
-      await tab.hover();
-      assert.equal(await tab.getAttribute('data-active'), 'true', 'service tab should activate on hover');
-    }
-
-    // Trigger on-scroll reveals before the stitched overview snapshot.
-    await page.evaluate(async () => {
-      const step = Math.max(250, Math.round(innerHeight * 0.8));
-      for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
-        window.scrollTo(0, y);
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      }
-      window.scrollTo(0, 0);
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    });
-    await page.screenshot({
-      path: `artifacts/screenshots/home-${width}.png`,
-      fullPage: true,
-      animations: 'disabled',
-      timeout: 90000,
-    });
-    await page.close();
-    console.log(`Completed home screenshot at ${width}px`);
-  }
-
-  const routes = [
-    '/about-us', '/projects', '/blog', '/contact',
-    '/project/the-garden-initiative', '/product/decoration',
-    '/blog/innovative-materials-in-architecture',
-    '/teams/interior-director', '/reviews/california-coffee',
-    '/privacy-policy',
-  ];
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-  page.on('pageerror', (error) => failures.push(error.message));
-  for (const route of routes) {
-    console.log(`Checking ${route}`);
-    const response = await page.goto(base + route, { waitUntil: 'domcontentloaded' });
-    assert.equal(response?.status(), 200, `route ${route} failed`);
-    assert.ok(await page.locator('h1').count() >= 1, `route ${route} missing heading`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert.ok(overflow <= 1, `horizontal overflow on ${route}: ${overflow}px`);
-  }
-  await page.goto(base + '/projects', { waitUntil: 'domcontentloaded' });
-  await page.locator('button[data-tab="Architecture"]').click();
-  assert.equal(await page.locator('[data-pane="Architecture"]').isVisible(), true);
-  assert.equal(await page.locator('[data-pane="All"]').isVisible(), false);
-  await page.close();
+  await Promise.all([390, 768, 1440].map(checkHome));
+  await Promise.all([checkMotion(), checkFilter('reduce'), checkFilter('no-preference')]);
+  for (const width of [390, 768, 1440]) await Promise.all(routes.map((route) => checkRoute(route, width)));
 
   assert.deepEqual(failures, [], 'browser errors or failed same-origin requests');
-  console.log('Browser smoke passed: 3 home widths, 10 routes, menu, FAQ, services and filters.');
+  console.log(`Browser smoke passed: 3 home widths, motion, filters and ${routes.length} routes at 3 widths.`);
 } finally {
-  if (browser) await browser.close();
-  if (server.pid) {
-    try {
-      if (process.platform === 'win32') {
-        const killer = spawn('taskkill', ['/PID', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
-        killer.unref();
-      } else {
-        process.kill(-server.pid, 'SIGTERM');
-      }
-    } catch {
-      server.kill('SIGTERM');
-    }
-  }
+  await browser?.close();
+  server.kill();
 }

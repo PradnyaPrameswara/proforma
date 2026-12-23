@@ -1,0 +1,23 @@
+---
+import { ArrowRight } from 'lucide-react';
+
+/** Full-width list row. Use inside an <li>. The arrow gives way to `note` when set. */
+type Props = { href: string; title: string; body?: string; note?: string };
+
+const { href, title, body, note } = Astro.props;
+---
+
+<a
+  href={href}
+  class="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t border-ink/25 py-6 transition-[padding,background-color,color] duration-200 hover:bg-ink hover:px-5 hover:text-white in-[li:last-child]:border-b"
+>
+  <span class="display text-heading">{title}</span>
+  {
+    note ? (
+      <span class="font-semibold tabular-nums">{note}</span>
+    ) : (
+      <ArrowRight aria-hidden="true" className="size-6 transition-transform duration-200 group-hover:translate-x-1" />
+    )
+  }
+  {body && <span class="col-span-2 max-w-[64ch] opacity-85">{body}</span>}
+</a>

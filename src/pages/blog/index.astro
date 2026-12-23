@@ -1,0 +1,20 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import PostCard from '../../components/PostCard.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../lib/content';
+
+const posts = await getPosts();
+---
+
+<Base title="Blog" description="Articles from ProForma on materials, modular building, biophilic design and the future of architecture.">
+  <PageHead title="Blog">
+    <Breadcrumb slot="before" current="Blog" class="mb-10" />
+  </PageHead>
+  <section aria-label="Articles" class="grid gap-6 bg-white px-gutter py-section md:grid-cols-2 xl:grid-cols-3">
+    {posts.map((post) => <div data-reveal><PostCard post={post} sizes="(min-width: 80rem) 30vw, (min-width: 48rem) 45vw, 92vw" summary /></div>)}
+  </section>
+  <ContactCta />
+</Base>

@@ -1,0 +1,20 @@
+---
+import { getPosts } from '@/lib/content';
+import Action from '../Action.astro';
+import PostCard from '../PostCard.astro';
+
+const [lead, ...rest] = (await getPosts()).slice(0, 3);
+---
+
+<section class="bg-white px-gutter py-section">
+  <div class="flex flex-wrap items-end justify-between gap-6 pb-12">
+    <h2 data-reveal class="display text-title">From the blog</h2>
+    <Action href="/blog" variant="outline">All articles</Action>
+  </div>
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div data-reveal><PostCard post={lead} sizes="(min-width: 64rem) 46vw, 92vw" summary /></div>
+    <div class="grid gap-6">
+      {rest.map((post) => <div data-reveal><PostCard post={post} sizes="(min-width: 64rem) 23vw, 92vw" row /></div>)}
+    </div>
+  </div>
+</section>

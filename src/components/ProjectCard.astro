@@ -1,0 +1,24 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Photo from './Photo.astro';
+
+type Props = { project: CollectionEntry<'projects'>; sizes: string; class?: string };
+
+const { project, sizes, class: className } = Astro.props;
+const { title, category, location, cover, coverAlt } = project.data;
+---
+
+<a href={`/projects/${project.id}`} class:list={['group flex flex-col bg-white', className]}>
+  <span class="block aspect-4/3 overflow-hidden">
+    <Photo
+      src={cover}
+      alt={coverAlt}
+      sizes={sizes}
+      class="transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+    />
+  </span>
+  <span class="flex flex-1 flex-col gap-1 p-6 transition-colors duration-200 group-hover:bg-ink group-hover:text-white">
+    <span class="display text-heading">{title}</span>
+    <span class="opacity-80">{category}, {location}</span>
+  </span>
+</a>
