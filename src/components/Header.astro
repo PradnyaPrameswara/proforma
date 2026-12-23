@@ -1,174 +1,83 @@
 ---
-import { navLinks } from '../content/landing';
+import { Menu, X } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
+import { navLinks } from '@/data/site';
+import Wordmark from './Wordmark.astro';
+import { to } from '@/lib/url';
 
-type Props = {
-  variant?: 'dark' | 'light';
-};
-
-const { variant = 'dark' } = Astro.props;
-const contactClass = variant === 'light' ? 'button-white desktop-only' : 'button-transparent desktop-only';
+const current = (href: string) => (Astro.url.pathname.startsWith(to(href)) ? 'page' : undefined);
 ---
 
-<div class={`site-header header-${variant}`}>
-  <div class="container header-inner">
-    <a href="/" aria-current="page" aria-label="ProForma home" class="logo"><svg fill="none" height="22" viewBox="0 0 140 22" width="140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M0 21.4091L3.45615 0.590899H10.8767C12.4896 0.590899 13.7772 0.885688 14.7395 1.47527C15.7085 2.06484 16.3727 2.86789 16.7318 3.88441C17.0978 4.90092 17.1757 6.04958 16.9656 7.33039C16.7488 8.6112 16.288 9.76325 15.5832 10.7865C14.8852 11.8031 13.9534 12.6095 12.7878 13.2058C11.6222 13.7954 10.2363 14.0902 8.63021 14.0902H3.51714L3.95424 11.4269H8.77252C9.79581 11.4269 10.6565 11.2508 11.3545 10.8984C12.0593 10.5392 12.6116 10.0513 13.0114 9.43458C13.4112 8.81112 13.6721 8.10972 13.7941 7.33039C13.9229 6.53751 13.889 5.8395 13.6925 5.23637C13.4959 4.62646 13.1063 4.1487 12.5235 3.80309C11.9474 3.45747 11.141 3.28466 10.1042 3.28466H6.16008L3.14103 21.4091H0Z" fill="currentColor" /><path d="M15.3916 21.4091L18.8477 0.590899H26.2683C27.8811 0.590899 29.1721 0.868746 30.1412 1.42444C31.117 1.97336 31.7879 2.73913 32.1539 3.72176C32.5266 4.69762 32.6079 5.82934 32.3978 7.11692C32.181 8.39095 31.7236 9.50912 31.0256 10.4714C30.3343 11.4337 29.4093 12.1859 28.2505 12.7281C27.0984 13.2635 25.716 13.5311 24.1031 13.5311H18.4818L18.9494 10.8272H24.2861C25.3094 10.8272 26.1632 10.6815 26.8477 10.3901C27.5321 10.0987 28.0675 9.67515 28.4538 9.11946C28.8468 8.56376 29.1043 7.89625 29.2263 7.11692C29.3551 6.32404 29.3178 5.64298 29.1145 5.07373C28.9112 4.4977 28.5148 4.05721 27.9252 3.75226C27.3356 3.44053 26.5258 3.28466 25.4957 3.28466H21.5516L18.5326 21.4091H15.3916ZM27.2238 12.0165L30.8121 21.4091H27.234L23.7371 12.0165H27.2238Z" fill="currentColor" /><path d="M50.844 11.2033C50.4781 13.3922 49.7665 15.2694 48.7094 16.8348C47.659 18.4002 46.3714 19.6031 44.8466 20.4434C43.3286 21.277 41.6886 21.6937 39.9267 21.6937C38.0902 21.6937 36.5213 21.2566 35.2202 20.3824C33.9258 19.5015 32.9974 18.2511 32.4349 16.6315C31.8725 15.0051 31.7776 13.0669 32.1503 10.817C32.5163 8.62814 33.2244 6.75098 34.2748 5.18555C35.332 3.61334 36.623 2.40707 38.1478 1.56675C39.6793 0.726434 41.3328 0.306274 43.1084 0.306274C44.9313 0.306274 46.4866 0.746764 47.7742 1.62774C49.0685 2.50195 49.9969 3.75565 50.5594 5.38885C51.1219 7.01527 51.2168 8.95343 50.844 11.2033ZM47.7843 10.817C48.0622 9.15673 48.0283 7.76072 47.6827 6.629C47.3438 5.4905 46.7644 4.62985 45.9444 4.04705C45.1244 3.46425 44.135 3.17285 42.9762 3.17285C41.7428 3.17285 40.5874 3.48458 39.5099 4.10804C38.4392 4.7315 37.5243 5.63959 36.7653 6.8323C36.0063 8.02501 35.4879 9.48201 35.21 11.2033C34.9254 12.8636 34.9559 14.2596 35.3015 15.3914C35.6471 16.5231 36.2299 17.3803 37.0499 17.9631C37.8767 18.5392 38.8695 18.8272 40.0283 18.8272C41.2549 18.8272 42.4036 18.5188 43.4743 17.9021C44.5518 17.2787 45.4701 16.374 46.2291 15.1881C46.9881 13.9953 47.5065 12.5383 47.7843 10.817Z" fill="currentColor" /><path d="M51.5012 21.4091V0.590899H64.4109V3.29483H54.6422V9.63788H63.4859V12.3316H54.6422V21.4091H51.5012Z" fill="currentColor" /><path d="M83.495 11C83.495 13.2228 83.0884 15.1338 82.2752 16.7332C81.462 18.3257 80.3472 19.5523 78.9308 20.4129C77.5213 21.2668 75.9186 21.6937 74.1227 21.6937C72.3201 21.6937 70.7106 21.2668 69.2943 20.4129C67.8847 19.5523 66.7733 18.3223 65.9601 16.723C65.1469 15.1237 64.7403 13.216 64.7403 11C64.7403 8.77723 65.1469 6.86957 65.9601 5.27703C66.7733 3.67771 67.8847 2.45112 69.2943 1.59725C70.7106 0.736599 72.3201 0.306274 74.1227 0.306274C75.9186 0.306274 77.5213 0.736599 78.9308 1.59725C80.3472 2.45112 81.462 3.67771 82.2752 5.27703C83.0884 6.86957 83.495 8.77723 83.495 11ZM80.3845 11C80.3845 9.30582 80.11 7.87931 79.5611 6.72048C79.0189 5.55488 78.2735 4.6739 77.3247 4.07754C76.3828 3.47441 75.3154 3.17285 74.1227 3.17285C72.9232 3.17285 71.8525 3.47441 70.9105 4.07754C69.9686 4.6739 69.2231 5.55488 68.6742 6.72048C68.1321 7.87931 67.861 9.30582 67.861 11C67.861 12.6942 68.1321 14.1241 68.6742 15.2897C69.2231 16.4485 69.9686 17.3295 70.9105 17.9326C71.8525 18.529 72.9232 18.8272 74.1227 18.8272C75.3154 18.8272 76.3828 18.529 77.3247 17.9326C78.2735 17.3295 79.0189 16.4485 79.5611 15.2897C80.11 14.1241 80.3845 12.6942 80.3845 11Z" fill="currentColor" /><path d="M84.5486 21.4091V0.590899H91.9692C93.582 0.590899 94.9204 0.868746 95.9844 1.42444C97.0551 1.98014 97.8548 2.7493 98.3834 3.73193C98.912 4.70778 99.1763 5.83611 99.1763 7.11692C99.1763 8.39095 98.9086 9.51251 98.3732 10.4816C97.8446 11.4439 97.045 12.1927 95.9742 12.7281C94.9103 13.2635 93.5719 13.5311 91.959 13.5311H86.3377V10.8272H91.6744C92.6909 10.8272 93.5177 10.6815 94.1547 10.3901C94.7985 10.0987 95.2695 9.67515 95.5676 9.11946C95.8658 8.56376 96.0149 7.89625 96.0149 7.11692C96.0149 6.33082 95.8624 5.64975 95.5575 5.07373C95.2593 4.4977 94.7883 4.05721 94.1445 3.75226C93.5075 3.44053 92.6706 3.28466 91.6337 3.28466H87.6896V21.4091H84.5486ZM94.8256 12.0165L99.9691 21.4091H96.391L91.3491 12.0165H94.8256Z" fill="currentColor" /><path d="M100.136 0.590899H103.948L110.575 16.7738H110.819L117.447 0.590899H121.259V21.4091H118.27V6.34437H118.077L111.938 21.3786H109.457L103.318 6.33421H103.124V21.4091H100.136V0.590899Z" fill="currentColor" /><path d="M124.722 21.4091H121.388L128.879 0.590899H132.508L140 21.4091H136.666L130.78 4.37233H130.618L124.722 21.4091ZM125.281 13.2567H136.097V15.8996H125.281V13.2567Z" fill="currentColor" /></svg></a>
-    <nav class="header-nav" aria-label="Primary">
-      <ul>
-        {
-          navLinks.slice(0, 4).map((link) => (
-            <li>
-              <a href={link.href} aria-label={link.label.toLowerCase().replace(' ', '-')}>
-                <span class="swap">
-                  <span>{link.label}</span>
-                  <span aria-hidden="true">{link.label}</span>
-                </span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
+<header class="sticky top-0 z-40 flex h-header items-stretch justify-between bg-white pl-gutter">
+  <a href={to('/')} aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
+  <div class="flex items-stretch">
+    <nav aria-label="Main" class="hidden lg:flex">
+      {
+        navLinks.map((link) => (
+          <a
+            href={to(link.href)}
+            aria-current={current(link.href)}
+            class="flex items-center px-5 font-medium decoration-vermilion decoration-3 underline-offset-8 hover:underline aria-[current=page]:underline"
+          >
+            {link.label}
+          </a>
+        ))
+      }
     </nav>
-    <a href="/contact" aria-label="contact" class={contactClass}>
-      <span class="swap">
-        <span>Contact</span>
-        <span aria-hidden="true">Contact</span>
-      </span>
+    <a href={to('/contact')} aria-current={current('/contact')} class:list={[buttonVariants(), 'h-full max-lg:hidden lg:ml-5']}>
+      Contact
     </a>
-    <div class="burger tablet-only">
-      <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" data-burger>
-        <span class="burger-lines" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-        </span>
-      </button>
-    </div>
-  </div>
-</div>
-<div class="header-blur-background hidden" data-menu-blur aria-hidden="true"></div>
-  <div class="mobile-menu" data-mobile-menu role="dialog" aria-modal="true" aria-label="Menu">
-    <button class="burger" type="button" aria-label="Close menu" data-menu-close>
-      <span class="burger-lines" aria-hidden="true">
-        <span></span>
-        <span></span>
-        <span></span>
-      </span>
+    <button
+      type="button"
+      data-menu-open
+      aria-haspopup="dialog"
+      aria-label="Open menu"
+      class:list={[buttonVariants({ size: 'icon' }), 'h-full w-header lg:hidden']}
+    >
+      <Menu aria-hidden="true" />
     </button>
-    <nav aria-label="Mobile">
-      <ul>
-        {
-          navLinks.map((link) => (
-            <li>
-              <a href={link.href}>
-                <span class="swap">
-                  <span>{link.label}</span>
-                  <span aria-hidden="true">{link.label}</span>
-                </span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-    <a href="/contact" aria-label="contact" class="button-white">
-      <span class="swap">
-        <span>Contact</span>
-        <span aria-hidden="true">Contact</span>
-      </span>
-    </a>
   </div>
+</header>
 
-<style>
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: none;
-    color: var(--white);
-    min-height: 44px;
-  }
-
-  .logo svg {
-    display: block;
-    width: 140px;
-    height: 22px;
-  }
-
-  .header-light .logo,
-  .header-light .header-nav a,
-  .header-light .burger {
-    color: var(--black);
-  }
-
-  .desktop-only {
-    display: inline-flex;
-  }
-
-  .tablet-only {
-    display: none;
-  }
-
-  .header-blur-background {
-    position: fixed;
-    inset: 0;
-    background: rgba(13, 11, 11, 0.5);
-    z-index: 40;
-  }
-
-  .mobile-menu {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background: var(--black);
-    color: var(--white);
-    padding: 1.25rem var(--container-px-mobile);
-    flex-direction: column;
-    gap: 2rem;
-  }
-
-  .mobile-menu.open {
-    display: flex;
-  }
-
-  .mobile-menu .burger {
-    display: block;
-    align-self: flex-start;
-  }
-
-  .mobile-menu ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    font-size: 1.5rem;
-  }
-
-  .mobile-menu a {
-    text-decoration: none;
-    color: inherit;
-  }
-
-  .mobile-menu .button-white {
-    color: var(--black);
-  }
-
-  .mobile-menu .button-white:hover {
-    color: var(--white);
-  }
-
-  @media (max-width: 991px) {
-    .header-nav,
-    .desktop-only {
-      display: none;
+<dialog
+  data-menu
+  aria-label="Menu"
+  class="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-white transition-[opacity,transform,display,overlay] transition-discrete duration-300 ease-out not-open:translate-x-8 not-open:opacity-0 motion-reduce:transition-none starting:open:translate-x-8 starting:open:opacity-0"
+>
+  <div class="flex h-header items-stretch justify-between pl-gutter">
+    <a href={to('/')} aria-label="ProForma home" class="flex items-center"><Wordmark /></a>
+    <button
+      type="button"
+      data-menu-close
+      aria-label="Close menu"
+      class:list={[buttonVariants({ size: 'icon' }), 'h-full w-header']}
+    >
+      <X aria-hidden="true" />
+    </button>
+  </div>
+  <nav aria-label="Mobile" class="flex flex-col px-gutter py-8">
+    {
+      [...navLinks, { label: 'Contact', href: '/contact' }].map((link) => (
+        <a
+          href={to(link.href)}
+          aria-current={current(link.href)}
+          class="display border-b border-white/20 py-5 text-title aria-[current=page]:text-sky"
+        >
+          {link.label}
+        </a>
+      ))
     }
+  </nav>
+</dialog>
 
-    .tablet-only {
-      display: block;
-    }
-
-    .tablet-only .burger {
-      display: block;
-    }
-  }
-</style>
+<script>
+  // showModal() traps focus, handles Escape and returns focus to the opener.
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]');
+  document.querySelector('[data-menu-open]')?.addEventListener('click', () => menu?.showModal());
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a, [data-menu-close]')) menu.close();
+  });
+  window.matchMedia('(min-width: 64rem)').addEventListener('change', (query) => {
+    if (query.matches) menu?.close();
+  });
+</script>

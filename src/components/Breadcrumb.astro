@@ -1,0 +1,24 @@
+---
+import type { NavLink } from '@/data/site';
+import { to } from '@/lib/url';
+
+type Props = { parent?: NavLink; current: string; class?: string };
+
+const { parent, current, class: className } = Astro.props;
+const trail = [{ label: 'Home', href: '/' }, ...(parent ? [parent] : [])];
+---
+
+<nav aria-label="Breadcrumb" class={className}>
+  <ol class="flex flex-wrap gap-x-2">
+    {
+      trail.map((link) => (
+        <li class="after:ml-2 after:content-['/'] after:opacity-60">
+          <a href={to(link.href)} class="inline-block py-1 font-semibold underline underline-offset-4 hover:no-underline">
+            {link.label}
+          </a>
+        </li>
+      ))
+    }
+    <li aria-current="page" class="py-1">{current}</li>
+  </ol>
+</nav>

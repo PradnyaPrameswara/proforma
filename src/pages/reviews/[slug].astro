@@ -1,73 +1,30 @@
-﻿---
+---
+import Action from '../../components/Action.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { reviews, type Review } from '../../data/reviews';
 import Base from '../../layouts/Base.astro';
-import { reviewsListA, reviewsListB, reviewStars } from '../../content/landing';
 
 export function getStaticPaths() {
-  const seen = new Set<string>();
-  const all = [...reviewsListA, ...reviewsListB].filter((review) => {
-    const slug = review.href.replace('/reviews/', '');
-    if (seen.has(slug)) return false;
-    seen.add(slug);
-    return true;
-  });
-  return all.map((review) => ({
-    params: { slug: review.href.replace('/reviews/', '') },
-    props: { review },
+  return reviews.map((review, index) => ({
+    params: { slug: review.slug },
+    props: { review, next: reviews[(index + 1) % reviews.length] },
   }));
 }
 
-const { review } = Astro.props;
-const title = review.href.replace('/reviews/', '').replace(/-/g, ' ');
+type Props = { review: Review; next: Review };
+const { review, next } = Astro.props;
 ---
 
-<Base title={`${title} | ProForma`} description={review.quote} header="light">
-  <section class="section section-margin">
-    <div class="container content-vertical">
-      <h1 class="reveal">{title}</h1>
-      <div class="review-card reveal">
-        <div>
-          <img src={reviewStars} alt="" loading="lazy" />
-        </div>
-        <div class="grey-content">
-          <div class="text-s">{review.quote}</div>
-        </div>
-        <div class="text-s">{review.author}</div>
-      </div>
-      <div class="reveal">
-        <a class="button-white" href="/" aria-label="Back home">
-          <span class="swap">
-            <span>Back home</span>
-            <span aria-hidden="true">Back home</span>
-          </span>
-        </a>
-      </div>
+<Base title={`Review by ${review.author}`} description={review.quote}>
+  <section class="flex min-h-[70svh] flex-col bg-sky px-gutter pt-20 pb-section lg:pt-32">
+    <Breadcrumb parent={{ label: 'Reviews', href: '/reviews' }} current={review.author} />
+    <h1 class="mt-14 text-lead font-semibold">Review by {review.author}</h1>
+    <blockquote data-enter="text" class="mt-8 max-w-[30ch] text-title leading-tight font-semibold tracking-tight text-balance">
+      “{review.quote}”
+    </blockquote>
+    <div class="mt-12 flex flex-wrap gap-4">
+      <Action href={`/reviews/${next.slug}`} variant="ink">Next review</Action>
+      <Action href="/reviews" variant="outline">All reviews</Action>
     </div>
   </section>
 </Base>
-
-<style>
-  .section-margin {
-    padding-top: 16.88rem;
-    min-height: 70svh;
-  }
-
-  .content-vertical {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    max-width: 48rem;
-  }
-
-  .content-vertical h1 {
-    text-transform: capitalize;
-  }
-
-  .review-card {
-    background: var(--gray-50);
-    padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-</style>
-

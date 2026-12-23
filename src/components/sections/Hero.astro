@@ -1,0 +1,25 @@
+---
+import peak from '@/assets/photos/red-peak.webp';
+import { hero } from '@/data/site';
+import Action from '../Action.astro';
+import Photo from '../Photo.astro';
+---
+
+<section class="grid lg:min-h-[calc(100svh-var(--spacing-header))] lg:grid-cols-[6fr_7fr] lg:grid-rows-[1fr_auto]">
+  <div data-enter="plane" class="flex items-end bg-vermilion px-gutter pt-20 pb-10 text-white lg:pt-28 lg:pb-14">
+    <h1 data-enter="text" class="display text-hero">{hero.title}</h1>
+  </div>
+  <div data-enter="photo" class="relative aspect-square overflow-hidden sm:aspect-16/10 lg:row-span-2 lg:aspect-auto">
+    <Photo
+      src={peak}
+      alt="Red gabled peak in front of a white cloud"
+      sizes="(min-width: 64rem) 54vw, 100vw"
+      priority
+      class="absolute inset-0 object-[50%_70%]"
+    />
+  </div>
+  <div data-enter="plane" class="flex flex-col items-start gap-7 bg-ink px-gutter py-10 text-white lg:py-12">
+    <p data-enter="text" class="max-w-[46ch] text-lead">{hero.body}</p>
+    <div data-enter="text"><Action href="/contact" variant="light">Get in touch</Action></div>
+  </div>
+</section>

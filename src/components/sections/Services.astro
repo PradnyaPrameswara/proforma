@@ -1,0 +1,87 @@
+---
+import { services as copy } from '@/data/site';
+import { formatPrice, getServices } from '@/lib/content';
+import Action from '../Action.astro';
+import Photo from '../Photo.astro';
+import { to } from '@/lib/url';
+
+const services = await getServices();
+---
+
+<section class="grid lg:grid-cols-[7fr_6fr]" data-services>
+  <div class="px-gutter py-section">
+    <h2 data-reveal class="display text-title">{copy.title}</h2>
+    <p data-reveal class="mt-6 mb-8 max-w-[58ch] text-lead">{copy.body}</p>
+    <Action href="/services" variant="outline">All services</Action>
+    <ul class="mt-12 lg:mt-16">
+      {
+        services.map(({ id, data }) => (
+          <li class="border-t border-ink/25 last:border-b">
+            <a
+              href={to(`/services/${id}`)}
+              data-service={id}
+              class="group grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-2 py-6 transition-[padding,background-color] duration-200 hover:bg-white hover:px-5"
+            >
+              <span class="display text-heading">{data.title}</span>
+              <span class="font-semibold tabular-nums">from {formatPrice(data.priceUsd)}</span>
+              <span class="col-span-2 line-clamp-2 max-w-[60ch] text-ink/80">{data.description}</span>
+              <span class="col-span-2 mt-3 block aspect-16/9 overflow-hidden lg:hidden">
+                <Photo src={data.cover} alt={data.coverAlt} sizes="100vw" />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <div class="relative hidden lg:block">
+    <div class="sticky top-header h-[calc(100svh-var(--spacing-header))] overflow-hidden">
+      {
+        services.map(({ id, data }, index) => (
+          <div data-service-photo={id} class:list={['absolute inset-0', index > 0 && 'invisible']}>
+            <Photo src={data.cover} alt={data.coverAlt} sizes="46vw" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+
+  // Pointing at or focusing a service wipes its photo over the current one.
+  const root = document.querySelector('[data-services]');
+  const photos = gsap.utils.toArray<HTMLElement>('[data-service-photo]', root);
+  let current = photos[0];
+
+  function show(id: string | undefined) {
+    const next = photos.find((photo) => photo.dataset.servicePhoto === id);
+    if (!next || next === current) return;
+    const previous = current;
+    current = next;
+
+    gsap.killTweensOf(photos);
+    gsap.set(photos, { zIndex: 0, clipPath: 'none' });
+    photos.forEach((photo) => photo.classList.toggle('invisible', photo !== next && photo !== previous));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      previous.classList.add('invisible');
+      return;
+    }
+    gsap.fromTo(
+      next,
+      { zIndex: 1, clipPath: 'inset(100% 0% 0% 0%)' },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)',
+        duration: 0.6,
+        ease: 'expo.out',
+        onComplete: () => previous.classList.add('invisible'),
+      },
+    );
+  }
+
+  root?.querySelectorAll<HTMLElement>('[data-service]').forEach((link) => {
+    link.addEventListener('pointerenter', () => show(link.dataset.service));
+    link.addEventListener('focus', () => show(link.dataset.service));
+  });
+</script>

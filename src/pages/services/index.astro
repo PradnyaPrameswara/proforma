@@ -1,0 +1,50 @@
+---
+import Action from '../../components/Action.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import Photo from '../../components/Photo.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Faq from '../../components/sections/Faq.astro';
+import { services as copy } from '../../data/site';
+import Base from '../../layouts/Base.astro';
+import { formatPrice, getServices } from '../../lib/content';
+
+const services = await getServices();
+const planes = [
+  { plane: 'bg-white', button: 'ink' },
+  { plane: 'bg-ink text-white', button: 'light' },
+  { plane: 'bg-ground', button: 'ink' },
+  { plane: 'bg-vermilion text-white', button: 'light' },
+  { plane: 'bg-white', button: 'ink' },
+] as const;
+---
+
+<Base title="Services" description="Decoration, exterior design, space planning, architecture design and interior design by ProForma.">
+  <PageHead title="Services" intro={copy.body}>
+    <Breadcrumb slot="before" current="Services" class="mb-10" />
+  </PageHead>
+  <ul>
+    {
+      services.map(({ id, data }, index) => {
+        const look = planes[index % planes.length];
+        return (
+          <li class:list={['grid lg:grid-cols-2', look.plane]}>
+            <div data-unveil class:list={['aspect-4/3 overflow-hidden lg:aspect-auto lg:min-h-[34rem]', index % 2 === 1 && 'lg:order-last']}>
+              <Photo src={data.cover} alt={data.coverAlt} sizes="(min-width: 64rem) 50vw, 100vw" />
+            </div>
+            <div class="flex flex-col items-start justify-end gap-5 px-gutter py-12 lg:py-16">
+              <h2 class="display text-title">{data.title}</h2>
+              <p class="max-w-[56ch]">{data.description}</p>
+              <p class="text-lead font-semibold">from {formatPrice(data.priceUsd)}</p>
+              <Action href={`/services/${id}`} variant={look.button}>
+                See {data.title.toLowerCase()}
+              </Action>
+            </div>
+          </li>
+        );
+      })
+    }
+  </ul>
+  <Faq />
+  <ContactCta />
+</Base>

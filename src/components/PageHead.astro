@@ -1,0 +1,43 @@
+---
+import type { ImageMetadata } from 'astro';
+import Photo from './Photo.astro';
+
+type Props = { title: string; intro?: string; image?: ImageMetadata; imageAlt?: string };
+
+const { title, intro, image, imageAlt = '' } = Astro.props;
+---
+
+{
+  image ? (
+    <section class="grid bg-ink text-white lg:min-h-[78svh] lg:grid-cols-[6fr_7fr]">
+      <div data-enter="plane" class="flex flex-col justify-end gap-6 px-gutter py-12 lg:py-16">
+        <slot name="before" />
+        <h1 data-enter="text" class="display text-title hyphens-auto [overflow-wrap:anywhere] lg:hyphens-none">
+          {title}
+        </h1>
+        {intro && (
+          <p data-enter="text" class="max-w-[52ch] text-lead text-white/85">
+            {intro}
+          </p>
+        )}
+        <slot />
+      </div>
+      <div data-enter="photo" class="relative aspect-4/3 overflow-hidden lg:aspect-auto">
+        <Photo src={image} alt={imageAlt} sizes="(min-width: 64rem) 54vw, 100vw" priority class="absolute inset-0" />
+      </div>
+    </section>
+  ) : (
+    <section class="bg-sky px-gutter pt-20 pb-12 lg:pt-32 lg:pb-16">
+      <slot name="before" />
+      <h1 data-enter="text" class="display max-w-[16ch] text-hero">
+        {title}
+      </h1>
+      {intro && (
+        <p data-enter="text" class="mt-6 max-w-[56ch] text-lead">
+          {intro}
+        </p>
+      )}
+      <slot />
+    </section>
+  )
+}

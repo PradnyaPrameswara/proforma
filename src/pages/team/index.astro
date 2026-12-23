@@ -1,0 +1,46 @@
+---
+import Action from '../../components/Action.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import Photo from '../../components/Photo.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import Base from '../../layouts/Base.astro';
+import { getTeam } from '../../lib/content';
+import { to } from '../../lib/url';
+
+const team = await getTeam();
+---
+
+<Base title="Team" description="The interior design, furniture, sourcing, brand and customer specialists at ProForma.">
+  <PageHead title="Team">
+    <Breadcrumb slot="before" current="Team" class="mb-10" />
+  </PageHead>
+  <ul class="grid bg-white sm:grid-cols-2 lg:grid-cols-3">
+    {
+      team.map(({ id, data }) => (
+        <li class="flex">
+          <a href={to(`/team/${id}`)} class="group flex w-full flex-col">
+            <span data-unveil class="block aspect-4/5 overflow-hidden">
+              <Photo
+                src={data.photo}
+                alt=""
+                sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
+                class="transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+              />
+            </span>
+            <span class="flex flex-1 flex-col gap-2 p-6 transition-colors duration-200 group-hover:bg-ink group-hover:text-white lg:p-8">
+              <span class="display text-heading">{data.name}</span>
+              <span class="font-semibold">{data.role}</span>
+              <span class="mt-2 opacity-85">{data.description}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+    <li class="flex flex-col items-start justify-end gap-6 bg-sky p-6 lg:p-8">
+      <h2 class="display text-title">See what they made</h2>
+      <Action href="/projects" variant="ink">View projects</Action>
+    </li>
+  </ul>
+  <ContactCta />
+</Base>

@@ -1,59 +1,41 @@
-﻿---
+---
+import Breadcrumb from '../components/Breadcrumb.astro';
+import PageHead from '../components/PageHead.astro';
+import { contact } from '../data/site';
 import Base from '../layouts/Base.astro';
-import CTASection from '../components/CTASection.astro';
-import utility from '../content/generated/utility.json';
-
-function clean(html: string): string {
-  return html.replace(/ data-w-id="[^"]*"/g, '').replace(/ style="opacity:0"/g, '');
-}
 ---
 
-<Base
-  header="light"
-  title="Privacy Policy | ProForma"
-  description="Your privacy is our priority. A transparent statement on data collection and processing."
->
-  <section class="section section-long-padding" id="hero">
-    <div class="container">
-      <h1 class="reveal">Privacy Policy</h1>
-      <div class="content-center reveal" set:html={clean(utility.privacyBody)} />
+<Base title="Privacy policy" description="What the ProForma demo site does, and does not do, with visitor information.">
+  <PageHead title="Privacy policy">
+    <Breadcrumb slot="before" current="Privacy policy" class="mb-10" />
+  </PageHead>
+  <section class="bg-white px-gutter py-section">
+    <div class="rich-text mx-auto max-w-2xl">
+      <h2>What this site collects</h2>
+      <p>
+        ProForma is a static demonstration site. It has no accounts, sets no cookies, stores nothing in your browser and loads no
+        analytics or advertising.
+      </p>
+      <h2>The email form</h2>
+      <p>
+        The form checks that an address looks valid inside your browser. The address is not sent, stored or added to a mailing
+        list.
+      </p>
+      <h2>Third parties</h2>
+      <p>
+        Fonts, images and scripts are served from this site. The company hosting it may keep standard server logs, such as IP
+        address and time of request. Links to other websites are covered by their own policies.
+      </p>
+      {
+        contact.email && (
+          <>
+            <h2>Questions</h2>
+            <p>
+              Write to <a href={`mailto:${contact.email}`}>{contact.email}</a>.
+            </p>
+          </>
+        )
+      }
     </div>
   </section>
-
-  <CTASection />
 </Base>
-
-<style>
-  .section-margin {
-    padding-top: 16.88rem;
-  }
-
-  .content-center {
-    max-width: 56rem;
-    margin-top: 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-
-  .content-center :global(.flex-content) {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .content-center :global(.content-flex-with-gap) {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .content-center :global(ul) {
-    padding-left: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-</style>
-
-

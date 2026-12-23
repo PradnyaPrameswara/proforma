@@ -1,151 +1,51 @@
-﻿---
+---
+import { render } from 'astro:content';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import Photo from '../../components/Photo.astro';
+import PostCard from '../../components/PostCard.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
 import Base from '../../layouts/Base.astro';
-import CTASection from '../../components/CTASection.astro';
-import { blogDetails } from '../../content/generated';
-import { blogPosts } from '../../content/landing';
+import { formatDate, getPosts } from '../../lib/content';
 
-export function getStaticPaths() {
-  return blogDetails.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post, more: posts.filter((other) => other.id !== post.id).slice(0, 3) },
+  }));
 }
 
-const { post } = Astro.props;
-const meta = blogPosts.find((p) => p.slug === post.slug);
-const related = blogDetails.filter((p) => p.slug !== post.slug).slice(0, 3);
+const { post, more } = Astro.props;
+const { title, description, date, readMinutes, cover, coverAlt, author, authorPhoto } = post.data;
+const { Content } = await render(post);
 ---
 
-<Base title={`Blogs | ${post.h1} | ProForma`} description={post.description} header="light">
-  <section class="section section-margin" id="hero">
-    <div class="container">
-      <nav class="breadcrumb text-s" aria-label="Breadcrumb">
-        <a href="/blog">Blog</a>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{post.h1}</span>
-      </nav>
-      <h1 class="reveal">{post.h1}</h1>
-      <div class="author-flex-block reveal">
-        {
-          post.authorPhoto && (
-            <span class="image-author-wrapper">
-              <img class="author-photo" src={post.authorPhoto} alt="" loading="lazy" />
-            </span>
-          )
-        }
-        <div class="author-flex-wrapper">
-          <div class="text-m">{post.author}</div>
-          <div class="text-s">{meta?.date ?? ''}</div>
-        </div>
+<Base title={title} description={description} image={cover} imageAlt={coverAlt} type="article">
+  <article>
+    <header class="bg-sky px-gutter pt-10 pb-12 lg:pb-16">
+      <Breadcrumb parent={{ label: 'Blog', href: '/blog' }} current={title} />
+      <h1 data-enter="text" class="display mt-10 max-w-[20ch] text-title lg:mt-16">{title}</h1>
+      <p data-enter="text" class="mt-6 max-w-[60ch] text-lead">{description}</p>
+      <div data-enter="text" class="mt-8 flex items-center gap-4">
+        <Photo src={authorPhoto} alt="" sizes="48px" class="size-12!" />
+        <p>
+          <span class="block font-semibold">{author}</span>
+          <time datetime={date.toISOString().slice(0, 10)}>{formatDate(date)}</time>, {readMinutes} min read
+        </p>
       </div>
-      <img class="detail-cover reveal" src={meta?.image ?? post.cover} alt="" loading="eager" />
-      <div class="richtext reveal" set:html={post.body} />
-      <div class="author-box">
-        <div class="text-m">{post.author}</div>
-        <div class="text-s">{meta?.date ?? ''}</div>
-      </div>
+    </header>
+    <div data-enter="photo" class="aspect-16/9 max-h-[80svh] w-full overflow-hidden">
+      <Photo src={cover} alt={coverAlt} sizes="100vw" priority />
+    </div>
+    <div class="bg-white px-gutter py-section">
+      <div class="rich-text mx-auto max-w-2xl"><Content /></div>
+    </div>
+  </article>
+  <section class="bg-white px-gutter pb-section">
+    <h2 data-reveal class="display pb-12 text-title">More articles</h2>
+    <div class="grid gap-6 md:grid-cols-3">
+      {more.map((item) => <div data-reveal><PostCard post={item} sizes="(min-width: 48rem) 30vw, 92vw" /></div>)}
     </div>
   </section>
-
-  <section class="section">
-    <div class="container">
-      <h2 class="reveal">Latest articles</h2>
-      <div class="related-grid">
-        {
-          related.map((item) => {
-            const itemMeta = blogPosts.find((p) => p.slug === item.slug);
-            return (
-              <a class="blog-post-card" href={`/blog/${item.slug}`} aria-label="blog posts">
-                <span class="blog-post-image-wrapper">
-                  <img class="image-full-width" src={item.cover} alt="" loading="lazy" />
-                </span>
-                <span class="blog-posts-text-wrapper">
-                  <span class="grey-content">
-                    <span class="text-s">{itemMeta?.date ?? ''}</span>
-                  </span>
-                  <span class="heading-s">{item.h1}</span>
-                </span>
-              </a>
-            );
-          })
-        }
-      </div>
-    </div>
-  </section>
-
-  <CTASection />
+  <ContactCta />
 </Base>
-
-<style>
-  .section-margin {
-    padding-top: 16.88rem;
-  }
-
-  .breadcrumb {
-    margin-bottom: 1rem;
-  }
-
-  .breadcrumb a {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .author-flex-block {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 1.5rem 0;
-  }
-
-  .author-photo {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 999px;
-    object-fit: cover;
-  }
-
-  .detail-cover {
-    margin: 1rem 0 2.5rem;
-  }
-
-  .author-box {
-    margin-top: 3rem;
-    padding: 2rem;
-    background: var(--gray-50);
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .related-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
-    margin-top: 2rem;
-  }
-
-  .blog-post-card {
-    text-decoration: none;
-    color: inherit;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .image-full-width {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-  }
-
-  .blog-posts-text-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  @media (max-width: 767px) {
-    .related-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-

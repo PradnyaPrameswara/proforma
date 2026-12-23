@@ -1,0 +1,18 @@
+---
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import PageHead from '../../components/PageHead.astro';
+import ReviewCard from '../../components/ReviewCard.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import { reviews } from '../../data/reviews';
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Reviews" description="What clients say about working with ProForma on homes, offices and public spaces.">
+  <PageHead title="Reviews">
+    <Breadcrumb slot="before" current="Reviews" class="mb-10" />
+  </PageHead>
+  <ul class="grid gap-px px-gutter py-section sm:grid-cols-2 lg:grid-cols-4">
+    {reviews.map((review) => <li data-reveal class="flex"><ReviewCard review={review} /></li>)}
+  </ul>
+  <ContactCta />
+</Base>
