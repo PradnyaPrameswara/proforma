@@ -19,7 +19,7 @@ const looks = [
       <article
         class:list={[
           'grid lg:sticky lg:top-header lg:h-[calc(100svh-var(--spacing-header))] lg:min-h-[36rem] lg:grid-cols-2',
-          looks[index].plane,
+          looks[index]!.plane,
         ]}
       >
         <div class:list={['flex flex-col justify-end gap-5 px-gutter py-14 lg:py-16', index % 2 === 1 && 'lg:order-last']}>
@@ -28,7 +28,7 @@ const looks = [
           <p class="max-w-[58ch]">{item.body}</p>
         </div>
         <div data-drift class="relative aspect-4/3 overflow-hidden lg:aspect-auto">
-          <Photo src={looks[index].image} alt={looks[index].alt} sizes="(min-width: 64rem) 50vw, 100vw" class="absolute inset-0" />
+          <Photo src={looks[index]!.image} alt={looks[index]!.alt} sizes="(min-width: 64rem) 50vw, 100vw" class="absolute inset-0" />
         </div>
       </article>
     ))

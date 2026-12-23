@@ -3,34 +3,23 @@ import { projectCategories } from '../../content.config';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import PageHead from '../../components/PageHead.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import { ProjectFilter } from '../../components/ProjectFilter';
 import ContactCta from '../../components/sections/ContactCta.astro';
 import Base from '../../layouts/Base.astro';
 import { getProjects } from '../../lib/content';
 
 const projects = await getProjects();
-const filters = ['All', ...projectCategories];
+const counts = Object.fromEntries(
+  projectCategories.map((name) => [name, projects.filter(({ data }) => data.category === name).length]),
+);
 ---
 
 <Base title="Projects" description="Browse ProForma projects in architecture, interior design, decoration and exterior design.">
   <PageHead title="Projects">
     <Breadcrumb slot="before" current="Projects" class="mb-10" />
   </PageHead>
-  <section data-projects class="px-gutter py-14">
-    <div role="group" aria-label="Filter projects by category" class="flex flex-wrap gap-px">
-      {
-        filters.map((filter, index) => (
-          <button
-            type="button"
-            data-filter={filter}
-            aria-pressed={index === 0 ? 'true' : 'false'}
-            class="h-12 cursor-pointer bg-white px-5 font-semibold transition-colors duration-200 hover:bg-sky aria-pressed:bg-ink aria-pressed:text-white"
-          >
-            {filter}
-          </button>
-        ))
-      }
-    </div>
-    <p data-count role="status" class="mt-6">{projects.length} projects</p>
+  <section class="px-gutter py-14">
+    <ProjectFilter client:visible counts={counts} />
     <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {
         projects.map((project) => (
@@ -43,47 +32,3 @@ const filters = ['All', ...projectCategories];
   </section>
   <ContactCta />
 </Base>
-
-<script>
-  import { gsap } from 'gsap';
-  import { Flip } from 'gsap/Flip';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  gsap.registerPlugin(Flip);
-
-  const root = document.querySelector('[data-projects]');
-  const buttons = gsap.utils.toArray<HTMLButtonElement>('[data-filter]', root);
-  const items = gsap.utils.toArray<HTMLElement>('[data-category]', root);
-  const count = root?.querySelector('[data-count]');
-
-  function apply(filter: string | undefined) {
-    let shown = 0;
-    items.forEach((item) => {
-      item.hidden = filter !== 'All' && item.dataset.category !== filter;
-      if (!item.hidden) shown += 1;
-    });
-    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
-    if (count) count.textContent = `${shown} projects`;
-  }
-
-  root?.addEventListener('click', (event) => {
-    const button = (event.target as Element).closest<HTMLButtonElement>('[data-filter]');
-    if (!button) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      apply(button.dataset.filter);
-      return;
-    }
-    // Finish a running transition so the measured positions are real ones.
-    Flip.killFlipsOf(items, true);
-    gsap.killTweensOf(items);
-    gsap.set(items, { clearProps: 'all' });
-    const state = Flip.getState(items);
-    apply(button.dataset.filter);
-    Flip.from(state, {
-      duration: 0.5,
-      ease: 'power3.inOut',
-      onEnter: (entering) => gsap.fromTo(entering, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, clearProps: 'all' }),
-      onComplete: () => ScrollTrigger.refresh(),
-    });
-  });
-</script>

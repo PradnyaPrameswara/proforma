@@ -11,9 +11,12 @@ npm ci
 npm run dev
 ```
 
+Needs Node 22.18 or newer, which runs the TypeScript files in `scripts/` directly.
+
 ## Validate
 
 ```sh
+npm run lint
 npm run guard
 npm run check
 npm run build
@@ -27,11 +30,12 @@ npm run qa:browser
 ## Structure
 
 - `src/pages/`: routes
-- `src/components/sections/`: page sections; `src/components/ui/`: shadcn components
+- `src/components/sections/`: page sections; `src/components/ui/`: shadcn components on UI SDK
+- `src/components/*.tsx`: React islands (newsletter form, project filter, review carousel), loaded when scrolled into view
 - `src/content/`: blog posts, projects, services, team and FAQ as Markdown, validated by `src/content.config.ts`
 - `src/data/`: section copy, navigation, reviews and developer credit
 - `src/assets/`: WebP sources (longest side 1920px); Astro generates the responsive sizes
-- `src/scripts/motion.ts`: all scroll and entrance animation
+- `src/scripts/`: all scroll and entrance animation, and the project filter transition
 - `src/styles/global.css`: design tokens. `/style-guide` shows them.
 
 ## Deploy
@@ -56,7 +60,7 @@ Keep `ALLOW_INDEXING` off until the content in [LAUNCH_CHECKLIST.md](LAUNCH_CHEC
 ### Test the GitHub Pages build locally
 
 ```sh
-export SITE_URL=https://pradnyaprameswara.github.io/property-landingpage-prototype
+export SITE_URL=https://pradnyaprameswara.github.io/proforma
 npm run build
 npm run guard -- --dist
 npm run qa:browser

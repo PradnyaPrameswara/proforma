@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { chromium } from 'playwright-core';
-import { base as folder, pagePath } from '../site-url.mjs';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import { base as folder, pagePath } from '../site-url.ts';
 
 /** A port the system reports as free, so other local servers are left alone. */
-const port = await new Promise((resolve, reject) => {
+const port = await new Promise<number>((resolve, reject) => {
   const probe = createServer();
   probe.once('error', reject);
   probe.listen(0, '127.0.0.1', () => {
-    const { port: free } = probe.address();
-    probe.close(() => resolve(free));
+    const address = probe.address();
+    assert.ok(address && typeof address === 'object');
+    probe.close(() => resolve(address.port));
   });
 });
 const origin = `http://127.0.0.1:${port}`;
@@ -41,10 +42,13 @@ async function ready() {
   throw new Error('Preview did not become ready: ' + serverOutput);
 }
 
-const failures = [];
-let browser;
+const failures: string[] = [];
+let browser: Browser | undefined;
 
-async function open(route, { width, height = 900, reducedMotion = 'reduce' }) {
+type View = { width: number; height?: number; reducedMotion?: 'reduce' | 'no-preference' };
+
+async function open(route: string, { width, height = 900, reducedMotion = 'reduce' }: View) {
+  assert.ok(browser);
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion });
   page.on('pageerror', (error) => failures.push(`${route} at ${width}px: ${error.message}`));
   page.on('response', (response) => {
@@ -57,7 +61,7 @@ async function open(route, { width, height = 900, reducedMotion = 'reduce' }) {
   return page;
 }
 
-async function scrollThrough(page) {
+async function scrollThrough(page: Page) {
   await page.evaluate(async () => {
     for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.6) {
       window.scrollTo({ top: y, behavior: 'instant' });
@@ -66,7 +70,7 @@ async function scrollThrough(page) {
   });
 }
 
-async function checkHome(width) {
+async function checkHome(width: number) {
   const page = await open('/', { width });
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator('h1').count(), 1, 'homepage needs one H1');
@@ -96,18 +100,26 @@ async function checkHome(width) {
     await page.locator('[data-service="space-planning"]').hover();
     assert.equal(await page.locator('[data-service-photo="space-planning"]').isVisible(), true);
     assert.equal(await page.locator('[data-service-photo="decoration"]').isVisible(), false);
-    await page.locator('[data-review-step="1"]').click();
-    assert.ok(await page.locator('[data-review-track]').evaluate((el) => el.scrollLeft) > 0, 'reviews should scroll');
+    const reviews = page.getByRole('region', { name: 'Client reviews' });
+    const previous = reviews.getByRole('button', { name: 'Previous reviews' });
+    await reviews.scrollIntoViewIfNeeded();
+    await page.locator('astro-island[component-url*="ReviewCarousel"]:not([ssr])').waitFor({ state: 'attached' });
+    assert.equal(await previous.getAttribute('aria-disabled'), 'true', 'reviews start at the first page');
+    await reviews.getByRole('button', { name: 'Next reviews' }).click();
+    await page.waitForFunction(() => (document.querySelector('[data-slot="carousel-viewport"]')?.scrollLeft ?? 0) > 0);
+    assert.notEqual(await previous.getAttribute('aria-disabled'), 'true', 'reviews should page back');
   }
 
-  await page.locator('#newsletter-email').scrollIntoViewIfNeeded();
-  await page.locator('astro-island:not([ssr])').first().waitFor({ state: 'attached' });
-  await page.locator('#newsletter-email').fill('nope');
+  const email = page.getByRole('textbox', { name: 'Email' });
+  await email.scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="NewsletterForm"]:not([ssr])').waitFor({ state: 'attached' });
+  await email.fill('nope');
   await page.getByRole('button', { name: 'Subscribe' }).click();
-  assert.equal(await page.locator('#newsletter-email').getAttribute('aria-invalid'), 'true');
-  await page.locator('#newsletter-email').fill('name@example.com');
+  assert.equal(await email.getAttribute('aria-invalid'), 'true');
+  await email.fill('name@example.com');
   await page.getByRole('button', { name: 'Subscribe' }).click();
-  assert.match(await page.locator('#newsletter-status').innerText(), /not sent or stored/);
+  await page.getByText(/not sent or stored/).waitFor();
+  assert.notEqual(await email.getAttribute('aria-invalid'), 'true');
 
   await scrollThrough(page);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -126,7 +138,7 @@ async function checkMotion() {
         const style = getComputedStyle(el);
         return style.opacity !== '1' || /[1-9]/.test(style.clipPath.replace('none', ''));
       })
-      .map((el) => `${el.tagName} ${el.textContent.trim().slice(0, 40)}`),
+      .map((el) => `${el.tagName} ${el.textContent?.trim().slice(0, 40)}`),
   );
   assert.deepEqual(stuck, [], 'animated elements left hidden');
 
@@ -140,17 +152,20 @@ async function checkMotion() {
   await page.close();
 }
 
-async function checkFilter(reducedMotion) {
+async function checkFilter(reducedMotion: View['reducedMotion'] & string) {
   const page = await open('/projects', { width: 1280, reducedMotion });
   const cards = page.locator('[data-category]');
   const all = await cards.count();
-  await page.locator('[data-filter="Architecture"]').click();
-  await page.locator('[data-filter="Interior"]').click();
+  await page.locator('astro-island[component-url*="ProjectFilter"]:not([ssr])').waitFor({ state: 'attached' });
+  await page.getByRole('radio', { name: 'Architecture' }).click();
+  // The arrow key moves on to the next category while the first change still animates.
+  await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(800);
   const shown = await cards.evaluateAll((els) =>
     els.filter((el) => el.checkVisibility({ opacityProperty: true })).map((el) => el.dataset.category));
   assert.ok(shown.length > 0 && shown.length < all && shown.every((category) => category === 'Interior'), `filter shows ${shown}`);
-  assert.equal(await page.locator('[data-filter="Interior"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('radio', { name: 'Interior' }).getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('status').first().innerText(), `${shown.length} projects`);
   await page.close();
 }
 
@@ -164,7 +179,7 @@ const routes = [
   '/faq/what-is-included-in-each-service', '/faq/how-does-a-project-run',
 ];
 
-async function checkRoute(route, width) {
+async function checkRoute(route: string, width: number) {
   const page = await open(route, { width });
   assert.equal(await page.locator('h1').count(), 1, `${route} needs one H1`);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -175,7 +190,7 @@ async function checkRoute(route, width) {
 try {
   await ready();
   // CHROMIUM_PATH points at an existing browser when Playwright's own is not installed.
-  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
+  browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH && { executablePath: process.env.CHROMIUM_PATH }) });
   mkdirSync('artifacts/screenshots', { recursive: true });
 
   const robots = await fetch(`${home}robots.txt`);

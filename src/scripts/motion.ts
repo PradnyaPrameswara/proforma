@@ -32,7 +32,7 @@ function playEntrance() {
   const timeline = gsap.timeline({ defaults: { duration: 0.9, ease: 'expo.out' } });
   if (photos.length) {
     timeline.from(photos, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.1 }, 0);
-    timeline.from(photos.flatMap((photo) => [...photo.querySelectorAll('img')]), { scale: 1.2, duration: 1.5 }, 0);
+    timeline.from(gsap.utils.toArray<HTMLElement>('[data-enter="photo"] img'), { scale: 1.2, duration: 1.5 }, 0);
   }
   if (planes.length) timeline.from(planes, { clipPath: 'inset(0% 100% 0% 0%)', stagger: 0.12 }, 0.1);
   if (text.length) timeline.from(text, { y: 36, opacity: 0, duration: 0.7, stagger: 0.07 }, 0.4);

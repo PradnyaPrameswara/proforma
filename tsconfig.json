@@ -1,8 +1,6 @@
 {
-  "extends": "astro/tsconfigs/strict",
+  "extends": "astro/tsconfigs/strictest",
   "compilerOptions": {
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
     "jsx": "react-jsx",
     "jsxImportSource": "react",
     "types": ["node"],
@@ -10,6 +8,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": [".astro/types.d.ts", "src", "astro.config.mjs", "site-url.mjs"],
+  "include": [".astro/types.d.ts", "src", "scripts", "astro.config.ts", "site-url.ts"],
   "exclude": ["dist"]
 }
