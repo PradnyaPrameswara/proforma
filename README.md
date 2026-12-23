@@ -60,7 +60,7 @@ Keep `ALLOW_INDEXING` off until the content in [LAUNCH_CHECKLIST.md](LAUNCH_CHEC
 ### Test the GitHub Pages build locally
 
 ```sh
-export SITE_URL=https://pradnyaprameswara.github.io/property-landingpage-prototype
+export SITE_URL=https://pradnyaprameswara.github.io/proforma
 npm run build
 npm run guard -- --dist
 npm run qa:browser
