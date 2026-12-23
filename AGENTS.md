@@ -1,22 +1,32 @@
 # Project agent rules
 
-This repository is an Astro-first static recreation of the ProForma DB architecture-studio website. Preserve existing page content and the original visual treatment unless the task explicitly requests a change.
+ProForma is an Astro-first static site for a fictional architecture studio.
 
 ## Framework and UI
-- Astro 6, TypeScript strict, React 19 islands, Tailwind CSS 4.
-- shadcn-compatible components use Base UI (`components.json` style `base-nova`) and `src/lib/utils.ts`. Keep the existing ProForma design tokens and CSS classes where fidelity depends on them.
-- Prefer Astro for static pages and native HTML for simple interactions. Do not add a component or package solely for completeness.
-- Do not import Radix UI, jQuery, Webflow scripts/styles, or call `useEffect` / `useLayoutEffect`; no old `data-w-id`, `data-wf-*`, `w-richtext-*`, `w-dyn-*`, or legacy runtime in source or rendered output.
+- Astro 7, TypeScript strict, React 19 islands, Tailwind CSS 4.
+- shadcn components use UI SDK (`components.json` style `ui-sdk-nova`). Read `node_modules/@ui-sdk/react/docs/llms.txt` before using it. Both `@ui-sdk` packages are betas: pin them to the same exact version.
+- Prefer Astro for static markup and native HTML (`dialog`, `details`) for simple interactions. Do not add a component or package solely for completeness.
+- Do not use Radix UI, Base UI, jQuery, Webflow scripts, styles or class names, or `useEffect` / `useLayoutEffect`.
 
-## Visual and content contract
-- Keep the hero, logos, services, advantages, projects, gallery, FAQ, team, testimonials, blog, CTA, and shared header/footer in their established order.
-- Keep the ProForma palette, Inter and Poppins typography, original image files, copy, breakpoints at 991 / 767 / 479px, and keyboard-reachable interactions.
-- The original Webflow export is not part of the current working tree; the historical baseline is available in Git history (e.g. commit `1a2797f7bac05b5352415c668bfce891d5aa8c99`). Do not reintroduce it as application code.
-- `MIGRATION_PLAN.md` is the historical migration record, not an up-to-date executable runbook.
-- The newsletter intentionally has no backend; do not represent its local success message as a real subscription.
+## Design
+- Identity: hard color planes that butt edge to edge, square corners, photography cropped to the plane. Palette ink, vermilion, sky, ground and white; Archivo, wide for headlines (`display` utility). Tokens live in `src/styles/global.css`.
+- This site must stay visually distinct from the Archipro site in `property-website-prototype` (rounded cards, pills, Inter Tight, coral).
+- Style with Tailwind utilities. Add plain CSS only for markup without classes, such as Markdown bodies.
+
+## Motion
+- GSAP is the animation engine. Scroll and entrance motion belongs in `src/scripts/motion.ts` inside its `gsap.matchMedia()` context, which handles cleanup and reduced motion. CSS transitions are fine for hover states.
+- Content must be complete and visible without JavaScript or motion.
+
+## Content and images
+- Blog, projects, services, team and FAQ are content collections; keep `src/content.config.ts` in step.
+- Images go in `src/assets` as WebP with a descriptive name and longest side of at most 1920px, and render through `Photo.astro`. The favicon, touch icon and social images stay PNG or JPEG for compatibility.
+- Links stay on this site. The only external links are the developer credit in the footer; `npm run guard -- --dist` enforces this and fails on dead links and unlinked pages.
+- Every section has an index page: `/services`, `/projects`, `/team`, `/reviews`, `/blog`, `/faq`. Detail pages live under it and carry a `Breadcrumb`.
+- Do not invent business facts. Leave unknown values empty: the site hides them. Track them in `LAUNCH_CHECKLIST.md`.
+- `SITE_URL` is the only source for the public address. Never hardcode the domain.
+- The newsletter has no backend. Do not present its message as a real subscription.
 
 ## Verification and delivery
-- Run `npm ci`, `npm run guard`, `npm run check`, `npm run build`, and `npm run guard -- --dist` when modifying frontend sources.
-- For visual or interaction changes, also run `npx playwright-core install chromium` and `npm run qa:browser`; compare screenshots with an authentic original reference before claiming visual identity.
-- Keep commits narrowly scoped and use sequential stacked PRs. Don't merge, deploy, delete external data, or alter the original historical reference without explicit approval.
-- Report changed files, verification results, and unresolved deviations briefly; never call a static success form production-ready.
+- Run `npm run guard`, `npm run check`, `npm run build`, `npm run guard -- --dist` and `npm run qa:browser` for frontend changes.
+- Keep commits narrowly scoped and use sequential stacked PRs. Don't merge or deploy without explicit approval.
+- Report changed files, verification results and unresolved deviations briefly.
